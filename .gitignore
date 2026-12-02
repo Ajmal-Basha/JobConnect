@@ -1,0 +1,41 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Python test and coverage reports
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Node.js
+node_modules/
+dist/
+build/
+
+# IDE and editor
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Uploaded files
+backend/uploads/*
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Temporary backup files
+*.bak

@@ -1,0 +1,619 @@
+================================================================================
+JOBCONNECT - SQLALCHEMY SCHEMA AUDIT REPORT
+================================================================================
+TOTAL TABLES: 26
+
+================================================================================
+TABLE: application_status_history
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  application_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  old_status | VARCHAR(40) | nullable=True | primary_key=False | default=NONE
+  new_status | VARCHAR(40) | nullable=False | primary_key=False | default=NONE
+  changed_by | BIGINT | nullable=False | primary_key=False | default=NONE
+  remarks | TEXT | nullable=True | primary_key=False | default=NONE
+  changed_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=CURRENT_TIMESTAMP
+
+CONSTRAINTS:
+  FOREIGN KEY | None | application_id -> applications.id | ON DELETE NO ACTION
+  FOREIGN KEY | None | changed_by -> users.id | ON DELETE NO ACTION
+  PRIMARY KEY | (id)
+
+INDEXES:
+
+================================================================================
+TABLE: applications
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  job_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  candidate_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  resume_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  cover_letter | TEXT | nullable=True | primary_key=False | default=NONE
+  status | VARCHAR(40) | nullable=False | primary_key=False | default=NONE
+  applied_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=CURRENT_TIMESTAMP
+  updated_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=CURRENT_TIMESTAMP
+
+CONSTRAINTS:
+  FOREIGN KEY | None | job_id -> jobs.id | ON DELETE NO ACTION
+  FOREIGN KEY | None | candidate_id -> candidate_profiles.id | ON DELETE NO ACTION
+  PRIMARY KEY | (id)
+  FOREIGN KEY | fk_applications_resume_candidate | resume_id -> resumes.id, candidate_id -> resumes.candidate_id | ON DELETE NO ACTION
+  UNIQUE | uq_applications_job_candidate | (job_id, candidate_id)
+
+INDEXES:
+
+================================================================================
+TABLE: audit_logs
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  user_id | BIGINT | nullable=True | primary_key=False | default=NONE
+  action | VARCHAR(100) | nullable=False | primary_key=False | default=NONE
+  entity_type | VARCHAR(100) | nullable=False | primary_key=False | default=NONE
+  entity_id | BIGINT | nullable=True | primary_key=False | default=NONE
+  ip_address | INET | nullable=True | primary_key=False | default=NONE
+  details | JSONB | nullable=True | primary_key=False | default=NONE
+  created_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=CURRENT_TIMESTAMP
+
+CONSTRAINTS:
+  FOREIGN KEY | None | user_id -> users.id | ON DELETE SET NULL
+  PRIMARY KEY | (id)
+
+INDEXES:
+
+================================================================================
+TABLE: candidate_profiles
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  user_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  headline | VARCHAR(255) | nullable=True | primary_key=False | default=NONE
+  date_of_birth | DATE | nullable=True | primary_key=False | default=NONE
+  location | VARCHAR(255) | nullable=True | primary_key=False | default=NONE
+  bio | TEXT | nullable=True | primary_key=False | default=NONE
+  linkedin_url | VARCHAR(500) | nullable=True | primary_key=False | default=NONE
+  github_url | VARCHAR(500) | nullable=True | primary_key=False | default=NONE
+  portfolio_url | VARCHAR(500) | nullable=True | primary_key=False | default=NONE
+  total_experience | NUMERIC(4, 1) | nullable=False | primary_key=False | default=0
+  created_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=now()
+  updated_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=now()
+
+CONSTRAINTS:
+  FOREIGN KEY | None | user_id -> users.id | ON DELETE NO ACTION
+  PRIMARY KEY | (id)
+  UNIQUE | None | (user_id)
+  CHECK | ck_candidate_profiles_total_experience_non_negative | total_experience >= 0
+
+INDEXES:
+
+================================================================================
+TABLE: candidate_skills
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  candidate_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  skill_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  proficiency_level | VARCHAR(30) | nullable=True | primary_key=False | default=NONE
+  years_of_experience | NUMERIC(4, 1) | nullable=True | primary_key=False | default=NONE
+
+CONSTRAINTS:
+  FOREIGN KEY | None | skill_id -> skills.id | ON DELETE NO ACTION
+  FOREIGN KEY | None | candidate_id -> candidate_profiles.id | ON DELETE NO ACTION
+  PRIMARY KEY | (id)
+  CHECK | ck_candidate_skills_years_of_experience_non_negative | years_of_experience >= 0
+  UNIQUE | uq_candidate_skills_candidate_id_skill_id | (candidate_id, skill_id)
+
+INDEXES:
+
+================================================================================
+TABLE: companies
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  company_name | VARCHAR(255) | nullable=False | primary_key=False | default=NONE
+  website | VARCHAR(500) | nullable=True | primary_key=False | default=NONE
+  industry | VARCHAR(150) | nullable=True | primary_key=False | default=NONE
+  company_size | VARCHAR(50) | nullable=True | primary_key=False | default=NONE
+  description | TEXT | nullable=True | primary_key=False | default=NONE
+  headquarters | VARCHAR(255) | nullable=True | primary_key=False | default=NONE
+  logo_path | VARCHAR(500) | nullable=True | primary_key=False | default=NONE
+  verification_status | VARCHAR(30) | nullable=False | primary_key=False | default=NONE
+  created_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=now()
+  updated_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=now()
+
+CONSTRAINTS:
+  PRIMARY KEY | (id)
+
+INDEXES:
+
+================================================================================
+TABLE: company_members
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  company_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  recruiter_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  company_role | VARCHAR(30) | nullable=False | primary_key=False | default=NONE
+  membership_status | VARCHAR(30) | nullable=False | primary_key=False | default=NONE
+  joined_at | TIMESTAMP WITH TIME ZONE | nullable=True | primary_key=False | default=NONE
+
+CONSTRAINTS:
+  FOREIGN KEY | None | recruiter_id -> recruiter_profiles.id | ON DELETE NO ACTION
+  FOREIGN KEY | None | company_id -> companies.id | ON DELETE NO ACTION
+  PRIMARY KEY | (id)
+  CHECK | ck_company_members_company_role | company_role IN ('OWNER', 'ADMIN', 'MEMBER')
+  UNIQUE | uq_company_members_company_recruiter | (company_id, recruiter_id)
+
+INDEXES:
+  uq_company_members_active_owner_per_company | unique=True | columns=company_members.company_id | where=company_role = 'OWNER' AND membership_status = 'ACTIVE'
+
+================================================================================
+TABLE: education
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  candidate_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  institution | VARCHAR(255) | nullable=False | primary_key=False | default=NONE
+  degree | VARCHAR(150) | nullable=False | primary_key=False | default=NONE
+  specialization | VARCHAR(150) | nullable=True | primary_key=False | default=NONE
+  start_date | DATE | nullable=True | primary_key=False | default=NONE
+  end_date | DATE | nullable=True | primary_key=False | default=NONE
+  grade | VARCHAR(50) | nullable=True | primary_key=False | default=NONE
+
+CONSTRAINTS:
+  FOREIGN KEY | None | candidate_id -> candidate_profiles.id | ON DELETE NO ACTION
+  PRIMARY KEY | (id)
+  CHECK | ck_education_end_date_after_start_date | end_date IS NULL OR start_date IS NULL OR end_date >= start_date
+
+INDEXES:
+
+================================================================================
+TABLE: email_verification_tokens
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  user_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  token_hash | VARCHAR(255) | nullable=False | primary_key=False | default=NONE
+  expires_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=NONE
+  used_at | TIMESTAMP WITH TIME ZONE | nullable=True | primary_key=False | default=NONE
+  created_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=now()
+
+CONSTRAINTS:
+  FOREIGN KEY | None | user_id -> users.id | ON DELETE NO ACTION
+  PRIMARY KEY | (id)
+  UNIQUE | None | (token_hash)
+
+INDEXES:
+
+================================================================================
+TABLE: employment_verifications
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  candidate_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  company_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  employment_status | VARCHAR(20) | nullable=False | primary_key=False | default=NONE
+  employment_start_date | DATE | nullable=False | primary_key=False | default=NONE
+  employment_end_date | DATE | nullable=True | primary_key=False | default=NONE
+  verification_method | VARCHAR(40) | nullable=False | primary_key=False | default=ADMIN_DOCUMENT_REVIEW
+  verification_status | VARCHAR(30) | nullable=False | primary_key=False | default=PENDING
+  evidence_reference | VARCHAR(500) | nullable=False | primary_key=False | default=NONE
+  verified_by | BIGINT | nullable=True | primary_key=False | default=NONE
+  verified_at | TIMESTAMP WITH TIME ZONE | nullable=True | primary_key=False | default=NONE
+  rejection_reason | TEXT | nullable=True | primary_key=False | default=NONE
+  created_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=now()
+  updated_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=now()
+
+CONSTRAINTS:
+  FOREIGN KEY | None | company_id -> companies.id | ON DELETE RESTRICT
+  FOREIGN KEY | None | verified_by -> users.id | ON DELETE NO ACTION
+  FOREIGN KEY | None | candidate_id -> candidate_profiles.id | ON DELETE RESTRICT
+  PRIMARY KEY | (id)
+  CHECK | ck_employment_verifications_current_end_date | employment_status != 'CURRENT' OR employment_end_date IS NULL
+  CHECK | ck_employment_verifications_date_order | employment_end_date IS NULL OR employment_end_date >= employment_start_date
+  CHECK | ck_employment_verifications_employment_status | employment_status IN ('CURRENT', 'FORMER')
+  CHECK | ck_employment_verifications_verification_status | verification_status IN ('PENDING', 'VERIFIED', 'REJECTED')
+  UNIQUE | uq_employment_verifications_id_candidate_company | (id, candidate_id, company_id)
+
+INDEXES:
+
+================================================================================
+TABLE: experience
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  candidate_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  company_name | VARCHAR(255) | nullable=False | primary_key=False | default=NONE
+  designation | VARCHAR(150) | nullable=False | primary_key=False | default=NONE
+  employment_type | VARCHAR(50) | nullable=True | primary_key=False | default=NONE
+  start_date | DATE | nullable=False | primary_key=False | default=NONE
+  end_date | DATE | nullable=True | primary_key=False | default=NONE
+  is_current | BOOLEAN | nullable=False | primary_key=False | default=false
+  description | TEXT | nullable=True | primary_key=False | default=NONE
+
+CONSTRAINTS:
+  FOREIGN KEY | None | candidate_id -> candidate_profiles.id | ON DELETE NO ACTION
+  PRIMARY KEY | (id)
+  CHECK | ck_experience_current_has_no_end_date | is_current = FALSE OR end_date IS NULL
+  CHECK | ck_experience_end_date_after_start_date | end_date IS NULL OR end_date >= start_date
+
+INDEXES:
+
+================================================================================
+TABLE: interview_experiences
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  interview_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  overall_rating | SMALLINT | nullable=False | primary_key=False | default=NONE
+  interview_difficulty | VARCHAR(20) | nullable=False | primary_key=False | default=NONE
+  experience_summary | TEXT | nullable=False | primary_key=False | default=NONE
+  interview_questions | TEXT | nullable=True | primary_key=False | default=NONE
+  candidate_advice | TEXT | nullable=True | primary_key=False | default=NONE
+  moderation_status | VARCHAR(20) | nullable=False | primary_key=False | default='PENDING'
+  moderated_by | BIGINT | nullable=True | primary_key=False | default=NONE
+  moderated_at | TIMESTAMP WITH TIME ZONE | nullable=True | primary_key=False | default=NONE
+  moderation_reason | TEXT | nullable=True | primary_key=False | default=NONE
+  submitted_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=CURRENT_TIMESTAMP
+
+CONSTRAINTS:
+  FOREIGN KEY | None | moderated_by -> users.id | ON DELETE RESTRICT
+  FOREIGN KEY | None | interview_id -> interviews.id | ON DELETE NO ACTION
+  PRIMARY KEY | (id)
+  CHECK | ck_interview_experiences_difficulty | interview_difficulty IN ('EASY', 'MEDIUM', 'HARD', 'VERY_HARD')
+  CHECK | ck_interview_experiences_rating | overall_rating BETWEEN 1 AND 5
+  UNIQUE | uq_interview_experiences_interview | (interview_id)
+
+INDEXES:
+
+================================================================================
+TABLE: interviews
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  application_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  scheduled_by | BIGINT | nullable=False | primary_key=False | default=NONE
+  interview_round | VARCHAR(100) | nullable=True | primary_key=False | default=NONE
+  interview_type | VARCHAR(30) | nullable=False | primary_key=False | default=NONE
+  scheduled_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=NONE
+  duration_minutes | INTEGER | nullable=False | primary_key=False | default=60
+  meeting_link | VARCHAR(500) | nullable=True | primary_key=False | default=NONE
+  location | VARCHAR(255) | nullable=True | primary_key=False | default=NONE
+  status | VARCHAR(30) | nullable=False | primary_key=False | default=NONE
+  feedback | TEXT | nullable=True | primary_key=False | default=NONE
+  created_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=CURRENT_TIMESTAMP
+
+CONSTRAINTS:
+  FOREIGN KEY | None | application_id -> applications.id | ON DELETE NO ACTION
+  FOREIGN KEY | None | scheduled_by -> users.id | ON DELETE NO ACTION
+  PRIMARY KEY | (id)
+  CHECK | ck_interviews_duration_positive | duration_minutes > 0
+
+INDEXES:
+
+================================================================================
+TABLE: job_categories
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  name | VARCHAR(150) | nullable=False | primary_key=False | default=NONE
+  description | TEXT | nullable=True | primary_key=False | default=NONE
+  is_active | BOOLEAN | nullable=False | primary_key=False | default=TRUE
+
+CONSTRAINTS:
+  PRIMARY KEY | (id)
+  UNIQUE | None | (name)
+
+INDEXES:
+
+================================================================================
+TABLE: job_skills
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  job_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  skill_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  is_mandatory | BOOLEAN | nullable=False | primary_key=False | default=TRUE
+
+CONSTRAINTS:
+  FOREIGN KEY | None | job_id -> jobs.id | ON DELETE NO ACTION
+  FOREIGN KEY | None | skill_id -> skills.id | ON DELETE NO ACTION
+  PRIMARY KEY | (id)
+  UNIQUE | uq_job_skills_job_skill | (job_id, skill_id)
+
+INDEXES:
+
+================================================================================
+TABLE: jobs
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  company_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  posted_by | BIGINT | nullable=False | primary_key=False | default=NONE
+  category_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  title | VARCHAR(255) | nullable=False | primary_key=False | default=NONE
+  description | TEXT | nullable=False | primary_key=False | default=NONE
+  employment_type | VARCHAR(30) | nullable=False | primary_key=False | default=NONE
+  work_mode | VARCHAR(30) | nullable=False | primary_key=False | default=NONE
+  experience_min | NUMERIC(4, 1) | nullable=True | primary_key=False | default=NONE
+  experience_max | NUMERIC(4, 1) | nullable=True | primary_key=False | default=NONE
+  salary_min | NUMERIC(12, 2) | nullable=True | primary_key=False | default=NONE
+  salary_max | NUMERIC(12, 2) | nullable=True | primary_key=False | default=NONE
+  salary_currency | CHAR(3) | nullable=False | primary_key=False | default='INR'
+  location | VARCHAR(255) | nullable=True | primary_key=False | default=NONE
+  vacancies | INTEGER | nullable=False | primary_key=False | default=1
+  application_deadline | DATE | nullable=True | primary_key=False | default=NONE
+  status | VARCHAR(30) | nullable=False | primary_key=False | default=NONE
+  approved_by | BIGINT | nullable=True | primary_key=False | default=NONE
+  approved_at | TIMESTAMP WITH TIME ZONE | nullable=True | primary_key=False | default=NONE
+  created_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=CURRENT_TIMESTAMP
+  updated_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=CURRENT_TIMESTAMP
+
+CONSTRAINTS:
+  FOREIGN KEY | None | company_id -> companies.id | ON DELETE NO ACTION
+  FOREIGN KEY | None | approved_by -> users.id | ON DELETE NO ACTION
+  FOREIGN KEY | None | posted_by -> users.id | ON DELETE NO ACTION
+  FOREIGN KEY | None | category_id -> job_categories.id | ON DELETE NO ACTION
+  PRIMARY KEY | (id)
+  CHECK | ck_jobs_experience_range | 
+            (experience_min IS NULL OR experience_min >= 0)
+            AND
+            (experience_max IS NULL OR experience_max >= 0)
+            AND
+            (
+                experience_min IS NULL
+                OR experience_max IS NULL
+                OR experience_min <= experience_max
+            )
+            
+  CHECK | ck_jobs_salary_range | 
+            (salary_min IS NULL OR salary_min >= 0)
+            AND
+            (salary_max IS NULL OR salary_max >= 0)
+            AND
+            (
+                salary_min IS NULL
+                OR salary_max IS NULL
+                OR salary_min <= salary_max
+            )
+            
+  CHECK | ck_jobs_vacancies_positive | vacancies > 0
+
+INDEXES:
+
+================================================================================
+TABLE: notifications
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  user_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  job_id | BIGINT | nullable=True | primary_key=False | default=NONE
+  application_id | BIGINT | nullable=True | primary_key=False | default=NONE
+  interview_id | BIGINT | nullable=True | primary_key=False | default=NONE
+  title | VARCHAR(255) | nullable=False | primary_key=False | default=NONE
+  message | TEXT | nullable=False | primary_key=False | default=NONE
+  notification_type | VARCHAR(50) | nullable=False | primary_key=False | default=NONE
+  is_read | BOOLEAN | nullable=False | primary_key=False | default=FALSE
+  created_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=CURRENT_TIMESTAMP
+
+CONSTRAINTS:
+  FOREIGN KEY | None | application_id -> applications.id | ON DELETE NO ACTION
+  FOREIGN KEY | None | user_id -> users.id | ON DELETE NO ACTION
+  FOREIGN KEY | None | interview_id -> interviews.id | ON DELETE NO ACTION
+  FOREIGN KEY | None | job_id -> jobs.id | ON DELETE NO ACTION
+  PRIMARY KEY | (id)
+  CHECK | ck_notifications_single_reference | num_nonnulls(job_id, application_id, interview_id) <= 1
+
+INDEXES:
+
+================================================================================
+TABLE: recruiter_profiles
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  user_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  designation | VARCHAR(150) | nullable=True | primary_key=False | default=NONE
+  department | VARCHAR(150) | nullable=True | primary_key=False | default=NONE
+
+CONSTRAINTS:
+  FOREIGN KEY | None | user_id -> users.id | ON DELETE NO ACTION
+  PRIMARY KEY | (id)
+  UNIQUE | None | (user_id)
+
+INDEXES:
+
+================================================================================
+TABLE: recruitment_feedback
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  application_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  communication_rating | SMALLINT | nullable=True | primary_key=False | default=NONE
+  process_clarity_rating | SMALLINT | nullable=True | primary_key=False | default=NONE
+  timeliness_rating | SMALLINT | nullable=True | primary_key=False | default=NONE
+  overall_rating | SMALLINT | nullable=False | primary_key=False | default=NONE
+  comments | TEXT | nullable=True | primary_key=False | default=NONE
+  submitted_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=CURRENT_TIMESTAMP
+
+CONSTRAINTS:
+  FOREIGN KEY | None | application_id -> applications.id | ON DELETE RESTRICT
+  PRIMARY KEY | (id)
+  CHECK | ck_recruitment_feedback_communication_rating | communication_rating BETWEEN 1 AND 5
+  CHECK | ck_recruitment_feedback_overall_rating | overall_rating BETWEEN 1 AND 5
+  CHECK | ck_recruitment_feedback_process_clarity_rating | process_clarity_rating BETWEEN 1 AND 5
+  CHECK | ck_recruitment_feedback_timeliness_rating | timeliness_rating BETWEEN 1 AND 5
+  UNIQUE | uq_recruitment_feedback_application | (application_id)
+
+INDEXES:
+
+================================================================================
+TABLE: refresh_tokens
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  user_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  token_hash | VARCHAR(255) | nullable=False | primary_key=False | default=NONE
+  token_family_id | UUID | nullable=False | primary_key=False | default=NONE
+  replaced_by_token_id | BIGINT | nullable=True | primary_key=False | default=NONE
+  expires_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=NONE
+  revoked_at | TIMESTAMP WITH TIME ZONE | nullable=True | primary_key=False | default=NONE
+  created_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=now()
+
+CONSTRAINTS:
+  FOREIGN KEY | None | user_id -> users.id | ON DELETE NO ACTION
+  FOREIGN KEY | None | replaced_by_token_id -> refresh_tokens.id | ON DELETE NO ACTION
+  PRIMARY KEY | (id)
+  UNIQUE | None | (token_hash)
+
+INDEXES:
+
+================================================================================
+TABLE: resumes
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  candidate_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  file_name | VARCHAR(255) | nullable=False | primary_key=False | default=NONE
+  storage_path | VARCHAR(500) | nullable=False | primary_key=False | default=NONE
+  mime_type | VARCHAR(100) | nullable=False | primary_key=False | default=NONE
+  file_size | BIGINT | nullable=False | primary_key=False | default=NONE
+  is_default | BOOLEAN | nullable=False | primary_key=False | default=FALSE
+  uploaded_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=now()
+
+CONSTRAINTS:
+  FOREIGN KEY | None | candidate_id -> candidate_profiles.id | ON DELETE NO ACTION
+  PRIMARY KEY | (id)
+  CHECK | ck_resumes_file_size_positive | file_size > 0
+  UNIQUE | uq_resumes_id_candidate | (id, candidate_id)
+
+INDEXES:
+  uq_resumes_default_per_candidate | unique=True | columns=resumes.candidate_id | where=is_default = TRUE
+
+================================================================================
+TABLE: reviews
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  company_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  candidate_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  employment_verification_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  rating | SMALLINT | nullable=False | primary_key=False | default=NONE
+  review | TEXT | nullable=True | primary_key=False | default=NONE
+  created_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=CURRENT_TIMESTAMP
+  moderation_status | VARCHAR(20) | nullable=False | primary_key=False | default='PENDING'
+  moderated_by | BIGINT | nullable=True | primary_key=False | default=NONE
+  moderated_at | TIMESTAMP WITH TIME ZONE | nullable=True | primary_key=False | default=NONE
+  moderation_reason | TEXT | nullable=True | primary_key=False | default=NONE
+
+CONSTRAINTS:
+  FOREIGN KEY | None | moderated_by -> users.id | ON DELETE RESTRICT
+  FOREIGN KEY | None | company_id -> companies.id | ON DELETE NO ACTION
+  FOREIGN KEY | None | candidate_id -> candidate_profiles.id | ON DELETE NO ACTION
+  PRIMARY KEY | (id)
+  CHECK | ck_reviews_rating | rating BETWEEN 1 AND 5
+  FOREIGN KEY | fk_reviews_employment_verification_candidate_company | employment_verification_id -> employment_verifications.id, candidate_id -> employment_verifications.candidate_id, company_id -> employment_verifications.company_id | ON DELETE NO ACTION
+  UNIQUE | uq_reviews_company_candidate | (company_id, candidate_id)
+  UNIQUE | uq_reviews_employment_verification | (employment_verification_id)
+
+INDEXES:
+
+================================================================================
+TABLE: roles
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  name | VARCHAR(30) | nullable=False | primary_key=False | default=NONE
+  description | VARCHAR(255) | nullable=True | primary_key=False | default=NONE
+  created_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=now()
+
+CONSTRAINTS:
+  PRIMARY KEY | (id)
+  UNIQUE | None | (name)
+
+INDEXES:
+
+================================================================================
+TABLE: saved_jobs
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  candidate_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  job_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  saved_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=CURRENT_TIMESTAMP
+
+CONSTRAINTS:
+  FOREIGN KEY | None | job_id -> jobs.id | ON DELETE NO ACTION
+  FOREIGN KEY | None | candidate_id -> candidate_profiles.id | ON DELETE NO ACTION
+  PRIMARY KEY | (id)
+  UNIQUE | uq_saved_jobs_candidate_job | (candidate_id, job_id)
+
+INDEXES:
+
+================================================================================
+TABLE: skills
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  name | VARCHAR(100) | nullable=False | primary_key=False | default=NONE
+  category | VARCHAR(100) | nullable=True | primary_key=False | default=NONE
+
+CONSTRAINTS:
+  PRIMARY KEY | (id)
+  UNIQUE | None | (name)
+
+INDEXES:
+
+================================================================================
+TABLE: users
+================================================================================
+
+COLUMNS:
+  id | BIGINT | nullable=False | primary_key=True | default=IDENTITY (Identity())
+  role_id | BIGINT | nullable=False | primary_key=False | default=NONE
+  full_name | VARCHAR(150) | nullable=False | primary_key=False | default=NONE
+  email | VARCHAR(255) | nullable=False | primary_key=False | default=NONE
+  phone | VARCHAR(20) | nullable=True | primary_key=False | default=NONE
+  password_hash | VARCHAR(255) | nullable=False | primary_key=False | default=NONE
+  is_email_verified | BOOLEAN | nullable=False | primary_key=False | default=false
+  is_active | BOOLEAN | nullable=False | primary_key=False | default=true
+  created_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=now()
+  updated_at | TIMESTAMP WITH TIME ZONE | nullable=False | primary_key=False | default=now()
+
+CONSTRAINTS:
+  FOREIGN KEY | None | role_id -> roles.id | ON DELETE NO ACTION
+  PRIMARY KEY | (id)
+  UNIQUE | None | (phone)
+
+INDEXES:
+  uq_users_email_lower | unique=True | columns=lower(users.email) | where=None
+
+================================================================================
+END OF REPORT
+================================================================================

@@ -1,0 +1,68 @@
+
+"""
+JobConnect - Version 1 API Router
+
+Purpose:
+    Centralize all version-one API routes.
+
+Responsibilities:
+    1. Define the main API router.
+    2. Register version-one endpoints.
+    3. Include routers from individual business modules
+       as they are implemented.
+"""
+
+from fastapi import APIRouter
+from app.modules.auth.router import auth_router
+
+
+# =========================================================
+# 1. CREATE CENTRAL API ROUTER
+# =========================================================
+
+api_router = APIRouter()
+
+
+# =========================================================
+# 2. API VERSION INFORMATION
+# =========================================================
+
+@api_router.get(
+    "/",
+    tags=["API Information"],
+    summary="Get API version information",
+)
+def api_version():
+    """
+    Return information about the current API version.
+    """
+
+    return {
+        "success": True,
+        "message": "Welcome to JobConnect API",
+        "version": "v1",
+        "status": "active",
+    }
+
+
+# =========================================================
+# 3. BUSINESS MODULE ROUTERS
+# =========================================================
+
+# Individual module routers will be registered here later.
+#
+# Planned integrations:
+#
+# Authentication
+api_router.include_router(auth_router)
+
+# Other module routers will be integrated as they are implemented.
+# Candidates
+# Recruiters
+# Companies
+# Jobs
+# Applications
+# Interviews
+# Notifications
+# Reviews
+# Administration
