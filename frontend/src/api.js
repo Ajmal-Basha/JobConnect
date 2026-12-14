@@ -1,0 +1,176 @@
+const API_URL =
+  import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
+
+const TOKEN_KEY = 'jobconnect-auth'
+
+export function getStoredTokens() {
+  try {
+    return JSON.parse(localStorage.getItem(TOKEN_KEY)) || null
+  } catch {
+    return null
+  }
+}
+
+export function saveTokens(tokens) {
+  localStorage.setItem(TOKEN_KEY, JSON.stringify(tokens))
+}
+
+export function clearTokens() {
+  localStorage.removeItem(TOKEN_KEY)
+}
+
+async function parseResponse(response) {
+  const contentType = response.headers.get('content-type') || ''
+
+  if (contentType.includes('application/json')) {
+    return response.json()
+  }
+
+  return response.text()
+}
+
+async function refreshTokens(tokens) {
+  const response = await fetch(`${API_URL}/auth/refresh`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: tokens.refresh_token }),
+  })
+
+  if (!response.ok) {
+    clearTokens()
+    throw new Error('Your session has expired. Please sign in again.')
+  }
+
+  const data = await response.json()
+  const refreshed = {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token,
+  }
+  saveTokens(refreshed)
+  return refreshed
+}
+
+export async function apiRequest(
+  path,
+  { method = 'GET', body, formData, responseType = 'json' } = {},
+  tokens = getStoredTokens(),
+) {
+  const headers = {}
+  let requestBody
+
+  if (formData) {
+    requestBody = formData
+  } else if (body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    requestBody = JSON.stringify(body)
+  }
+
+  if (tokens?.access_token) {
+    headers.Authorization = `Bearer ${tokens.access_token}`
+  }
+
+  let response = await fetch(`${API_URL}${path}`, {
+    method,
+    headers,
+    body: requestBody,
+  })
+
+  if (
+    response.status === 401 &&
+    tokens?.refresh_token &&
+    path !== '/auth/refresh'
+  ) {
+    const refreshed = await refreshTokens(tokens)
+    return apiRequest(
+      path,
+      { method, body, formData, responseType },
+      refreshed,
+    )
+  }
+
+  if (!response.ok) {
+    const error = await parseResponse(response)
+    const message =
+      error?.error?.message || error?.message || 'Request failed.'
+    throw new Error(message)
+  }
+
+  if (responseType === 'blob') {
+    return response.blob()
+  }
+
+  return parseResponse(response)
+}
+
+export function loginCandidate(email, password) {
+  return apiRequest('/auth/login', {
+    method: 'POST',
+    body: { email, password },
+  })
+}
+
+export function registerCandidate(full_name, email, password) {
+  return apiRequest('/auth/register', {
+    method: 'POST',
+    body: {
+      full_name,
+      email,
+      password,
+      role: 'CANDIDATE',
+    },
+  })
+}
+
+export function getCurrentUser(tokens) {
+  return apiRequest('/auth/me', {}, tokens)
+}
+
+export function getCandidateProfile(tokens) {
+  return apiRequest('/candidates/me/profile', {}, tokens)
+}
+
+export function updateCandidateProfile(profile, tokens) {
+  return apiRequest(
+    '/candidates/me/profile',
+    { method: 'PUT', body: profile },
+    tokens,
+  )
+}
+
+export function getCandidateResumes(tokens) {
+  return apiRequest('/candidates/me/resumes', {}, tokens)
+}
+
+export function uploadCandidateResume(file, tokens) {
+  const formData = new FormData()
+  formData.append('file', file)
+  return apiRequest(
+    '/candidates/me/resumes',
+    { method: 'POST', formData },
+    tokens,
+  )
+}
+
+export function setDefaultResume(resumeId, tokens) {
+  return apiRequest(
+    `/candidates/me/resumes/${resumeId}/default`,
+    { method: 'PATCH' },
+    tokens,
+  )
+}
+
+export function deleteResume(resumeId, tokens) {
+  return apiRequest(
+    `/candidates/me/resumes/${resumeId}`,
+    { method: 'DELETE' },
+    tokens,
+  )
+}
+
+export function downloadResume(resumeId, tokens) {
+  return apiRequest(
+    `/candidates/me/resumes/${resumeId}/download`,
+    { responseType: 'blob' },
+    tokens,
+  )
+}

@@ -28,7 +28,6 @@ from pydantic import (
 )
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-
 # =========================================================
 # 1. PROJECT ROOT
 # =========================================================
@@ -100,6 +99,16 @@ class Settings(BaseSettings):
     # -----------------------------------------------------
 
     frontend_url: str = Field(min_length=1)
+
+    # -----------------------------------------------------
+    # Candidate resume storage settings
+    # -----------------------------------------------------
+
+    resume_storage_dir: Path = (
+        PROJECT_ROOT / "backend" / "storage" / "resumes"
+    )
+
+    resume_max_file_size_mb: int = Field(default=5, gt=0)
 
     # -----------------------------------------------------
     # Email / SMTP settings
@@ -199,6 +208,16 @@ class Settings(BaseSettings):
         # Normalize the URL for CORS configuration.
         return f"{parsed_url.scheme}://{parsed_url.netloc}"
 
+    @field_validator("resume_storage_dir", mode="before")
+    @classmethod
+    def resolve_resume_storage_dir(cls, value: str | Path) -> Path:
+        """Resolve relative resume storage paths from the project root."""
+
+        path = Path(value)
+        if not path.is_absolute():
+            path = PROJECT_ROOT / path
+        return path.resolve()
+
     # -----------------------------------------------------
     # SMTP string normalization
     # -----------------------------------------------------
@@ -253,7 +272,7 @@ class Settings(BaseSettings):
     # =====================================================
 
     @model_validator(mode="after")
-    def validate_production_settings(self) -> "Settings":
+    def validate_production_settings(self) -> Settings:
         """
         Enforce additional production security requirements.
 

@@ -158,7 +158,19 @@ The authentication module currently supports:
 - Alembic migration configuration.
 - Development and test database support.
 
-### 3. Backend Foundation
+### 3. Candidate Profile and Resume Management
+
+- Candidate profile retrieval and update.
+- Professional headline, location, biography, date of birth and experience fields.
+- LinkedIn, GitHub and portfolio URL validation.
+- Resume upload for PDF, DOC and DOCX files.
+- Configurable resume storage and upload-size limit.
+- Resume listing, download, deletion and default-resume selection.
+- Candidate-role authorization for all candidate endpoints.
+- React candidate workspace with login, registration, profile editing and resume management.
+- Frontend authentication-token persistence and automatic refresh-token rotation.
+
+### 4. Backend Foundation
 
 - FastAPI application initialization.
 - Central API router.
@@ -169,7 +181,7 @@ The authentication module currently supports:
 - Consistent API error responses.
 - Application health-check endpoints.
 
-### 4. Automated Testing
+### 5. Automated Testing
 
 The backend uses pytest for unit and integration testing.
 
@@ -194,9 +206,10 @@ uv run python -m pytest -q
 | Alembic migration setup | Completed |
 | Authentication and authorization | Implemented |
 | Email verification | Implemented |
-| Candidate Management APIs | In progress |
+| Candidate profile and resume APIs | Implemented |
+| Candidate profile/resume frontend | Implemented |
 | Remaining recruitment modules | Planned |
-| Frontend and backend integration | Planned |
+| Remaining frontend/backend integration | Planned |
 | Docker-based deployment | Planned |
 | Production hosting | Planned |
 
@@ -287,18 +300,17 @@ The React and Vite frontend has been initialized. Full application workflows and
 
 The remaining development work includes:
 
-1. Candidate profile and resume management.
-2. Recruiter and company management workflows.
-3. Job posting and search APIs.
-4. Job application workflows.
-5. Interview scheduling.
-6. Notification management.
-7. Administrative functionality.
-8. React frontend development and API integration.
-9. Additional automated testing and security reviews.
-10. Docker Compose configuration.
-11. CI/CD pipeline.
-12. Cloud deployment and production hosting.
+1. Recruiter and company management workflows.
+2. Job posting and search APIs.
+3. Job application workflows.
+4. Interview scheduling.
+5. Notification management.
+6. Administrative functionality.
+7. Remaining React frontend development and API integration.
+8. Additional automated testing and security reviews.
+9. Docker Compose configuration.
+10. CI/CD pipeline.
+11. Cloud deployment and production hosting.
 
 ## Development Approach
 
