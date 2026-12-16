@@ -83,7 +83,8 @@ label {
 }
 
 input,
-textarea {
+textarea,
+select {
   width: 100%;
   box-sizing: border-box;
   border: 1px solid #cbd5e1;
@@ -95,7 +96,8 @@ textarea {
 }
 
 input:focus,
-textarea:focus {
+textarea:focus,
+select:focus {
   outline: 3px solid rgba(58, 102, 255, 0.16);
   border-color: #3a66ff;
 }

@@ -6,18 +6,23 @@ import {
   getCandidateProfile,
   getCandidateResumes,
   getCurrentUser,
+  getRecruiterCompanies,
+  getRecruiterProfile,
   getStoredTokens,
   loginCandidate,
   registerCandidate,
   saveTokens,
   setDefaultResume,
   updateCandidateProfile,
+  updateRecruiterProfile,
   uploadCandidateResume,
+  createRecruiterCompany,
 } from './api'
 import './App.css'
 
 function AuthPanel({ onAuthenticated }) {
   const [mode, setMode] = useState('login')
+  const [role, setRole] = useState('CANDIDATE')
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -41,7 +46,7 @@ function AuthPanel({ onAuthenticated }) {
         saveTokens(tokens)
         onAuthenticated(tokens)
       } else {
-        await registerCandidate(fullName, email, password)
+        await registerCandidate(fullName, email, password, role)
         setNotice(
           'Account created. Check your email to verify it before signing in.',
         )
@@ -85,15 +90,27 @@ function AuthPanel({ onAuthenticated }) {
 
         <form onSubmit={handleSubmit}>
           {mode === 'register' && (
-            <label>
-              Full name
-              <input
-                value={fullName}
-                onChange={(event) => setFullName(event.target.value)}
-                minLength="2"
-                required
-              />
-            </label>
+            <>
+              <label>
+                Full name
+                <input
+                  value={fullName}
+                  onChange={(event) => setFullName(event.target.value)}
+                  minLength="2"
+                  required
+                />
+              </label>
+              <label>
+                Account type
+                <select
+                  value={role}
+                  onChange={(event) => setRole(event.target.value)}
+                >
+                  <option value="CANDIDATE">Candidate</option>
+                  <option value="RECRUITER">Recruiter</option>
+                </select>
+              </label>
+            </>
           )}
           <label>
             Email
@@ -482,6 +499,210 @@ function CandidateDashboard({ tokens, onLogout }) {
   )
 }
 
+function RecruiterDashboard({ tokens, onLogout }) {
+  const [user, setUser] = useState(null)
+  const [companies, setCompanies] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [designation, setDesignation] = useState('')
+  const [department, setDepartment] = useState('')
+  const [companyName, setCompanyName] = useState('')
+  const [companyWebsite, setCompanyWebsite] = useState('')
+
+  useEffect(() => {
+    let active = true
+
+    Promise.all([
+      getCurrentUser(tokens),
+      getRecruiterProfile(tokens),
+      getRecruiterCompanies(tokens),
+    ])
+      .then(([userResult, profileResult, companiesResult]) => {
+        if (!active) return
+        setUser(userResult)
+        setDesignation(profileResult.data.designation || '')
+        setDepartment(profileResult.data.department || '')
+        setCompanies(companiesResult.data)
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [tokens])
+
+  async function saveProfile(event) {
+    event.preventDefault()
+    setError('')
+    try {
+      const result = await updateRecruiterProfile(
+        {
+          designation: designation || null,
+          department: department || null,
+        },
+        tokens,
+      )
+      setDesignation(result.data.designation || '')
+      setDepartment(result.data.department || '')
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function submitCompany(event) {
+    event.preventDefault()
+    setError('')
+    try {
+      const result = await createRecruiterCompany(
+        {
+          company_name: companyName,
+          website: companyWebsite || null,
+        },
+        tokens,
+      )
+      setCompanies((current) => [result.data, ...current])
+      setCompanyName('')
+      setCompanyWebsite('')
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  if (loading) {
+    return <main className="loading-page">Loading recruiter workspace...</main>
+  }
+
+  return (
+    <main className="dashboard">
+      <header className="dashboard-header">
+        <div>
+          <p className="eyebrow">Recruiter workspace</p>
+          <h1>Welcome, {user?.full_name}</h1>
+          <p>{user?.email}</p>
+        </div>
+        <button className="secondary-button" onClick={onLogout}>
+          Sign out
+        </button>
+      </header>
+
+      {error && <p className="form-error">{error}</p>}
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="eyebrow">Recruiter profile</p>
+            <h2>Professional details</h2>
+          </div>
+        </div>
+        <form className="profile-form" onSubmit={saveProfile}>
+          <div className="field-grid">
+            <label>
+              Designation
+              <input
+                value={designation}
+                onChange={(event) => setDesignation(event.target.value)}
+                maxLength="150"
+              />
+            </label>
+            <label>
+              Department
+              <input
+                value={department}
+                onChange={(event) => setDepartment(event.target.value)}
+                maxLength="150"
+              />
+            </label>
+          </div>
+          <button className="primary-button">Save profile</button>
+        </form>
+      </section>
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="eyebrow">Companies</p>
+            <h2>Create a company</h2>
+          </div>
+        </div>
+        <form className="profile-form" onSubmit={submitCompany}>
+          <div className="field-grid">
+            <label>
+              Company name
+              <input
+                value={companyName}
+                onChange={(event) => setCompanyName(event.target.value)}
+                minLength="2"
+                required
+              />
+            </label>
+            <label>
+              Website
+              <input
+                type="url"
+                value={companyWebsite}
+                onChange={(event) => setCompanyWebsite(event.target.value)}
+              />
+            </label>
+          </div>
+          <button className="primary-button">Create company</button>
+        </form>
+
+        {companies.length === 0 ? (
+          <p className="empty-state">Create your first company to get started.</p>
+        ) : (
+          <div className="resume-list">
+            {companies.map((company) => (
+              <article className="resume-row" key={company.id}>
+                <div>
+                  <strong>{company.company_name}</strong>
+                  <span>
+                    {company.website || 'No website'}
+                    {' · '}
+                    {company.verification_status}
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
+  )
+}
+
+function AuthenticatedWorkspace({ tokens, onLogout }) {
+  const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    getCurrentUser(tokens)
+      .then((result) => {
+        if (active) setUser(result)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [tokens])
+
+  if (loading) {
+    return <main className="loading-page">Loading workspace...</main>
+  }
+
+  if (user?.role_name === 'RECRUITER') {
+    return <RecruiterDashboard tokens={tokens} onLogout={onLogout} />
+  }
+  return <CandidateDashboard tokens={tokens} onLogout={onLogout} />
+}
+
 function App() {
   const [tokens, setTokens] = useState(getStoredTokens)
 
@@ -494,9 +715,7 @@ function App() {
     return <AuthPanel onAuthenticated={setTokens} />
   }
 
-  return (
-    <CandidateDashboard tokens={tokens} onLogout={handleLogout} />
-  )
+  return <AuthenticatedWorkspace tokens={tokens} onLogout={handleLogout} />
 }
 
 export default App

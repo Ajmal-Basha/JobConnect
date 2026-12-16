@@ -3,6 +3,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     BigInteger,
+    CheckConstraint,
     DateTime,
     Identity,
     String,
@@ -24,6 +25,13 @@ class Company(Base):
     """
 
     __tablename__ = "companies"
+
+    __table_args__ = (
+        CheckConstraint(
+            "verification_status IN ('PENDING', 'VERIFIED', 'REJECTED')",
+            name="ck_companies_verification_status",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(
         BigInteger,
@@ -69,6 +77,7 @@ class Company(Base):
     verification_status: Mapped[str] = mapped_column(
         String(30),
         nullable=False,
+        server_default="PENDING",
     )
 
     created_at: Mapped[datetime] = mapped_column(

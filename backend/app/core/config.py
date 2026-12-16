@@ -1,4 +1,6 @@
 
+from __future__ import annotations
+
 """
 JobConnect - Application Configuration
 

@@ -1,22 +1,118 @@
-# JobConnect – Full-Stack Job Portal
+# JobConnect
 
-**Connecting Talent with Opportunities.**
+**A full-stack job portal built with React, FastAPI, and PostgreSQL.**
 
-JobConnect is a full-stack job portal application designed to connect job seekers, recruiters and companies through a centralized recruitment platform.
+JobConnect connects candidates, recruiters, and companies through a centralized recruitment platform. The project is being developed incrementally as a modular monolith, with a React frontend and a versioned FastAPI backend maintained in one repository.
 
-The goal is to simplify the recruitment process by providing dedicated workflows for candidates, recruiters and administrators.
+> **Current development stage:** Project foundation, PostgreSQL integration, authentication, candidate profile/resume management, and recruiter/company management are implemented. Job, application, interview, notification, and administration workflows are planned.
 
-> **Development status:** The project foundation, database integration and authentication workflow have been implemented. Candidate, job, application and other recruitment workflows are being developed incrementally.
+## Table of Contents
 
-## Project Overview
+- [Project Goals](#project-goals)
+- [Current Features](#current-features)
+- [Technology Stack](#technology-stack)
+- [Architecture](#architecture)
+- [Repository Structure](#repository-structure)
+- [Database Design](#database-design)
+- [API Overview](#api-overview)
+- [Getting Started](#getting-started)
+- [Environment Configuration](#environment-configuration)
+- [Testing and Quality Checks](#testing-and-quality-checks)
+- [Development Status](#development-status)
+- [Roadmap](#roadmap)
+- [Security Notes](#security-notes)
 
-JobConnect is designed around three primary user roles:
+## Project Goals
 
-- **Candidates:** Manage professional profiles, upload resumes, search for jobs and apply for opportunities.
-- **Recruiters:** Manage company information, publish job openings and review applications.
-- **Administrators:** Manage users and oversee platform operations.
+JobConnect is designed around three primary roles:
 
-The application follows a modular monolith architecture, with the frontend and backend maintained in a single repository.
+| Role | Responsibilities |
+|---|---|
+| Candidate | Maintain a professional profile, manage resumes, discover jobs, and apply for opportunities |
+| Recruiter | Manage a company profile, publish jobs, and review candidates |
+| Administrator | Manage platform users and oversee recruitment operations |
+
+The application emphasizes:
+
+- Secure authentication and authorization
+- Normalized relational database design
+- Modular backend services
+- API-driven frontend development
+- Automated backend testing
+- Incremental, maintainable delivery
+
+## Current Features
+
+### Authentication and Authorization
+
+- Candidate and recruiter registration
+- Argon2 password hashing
+- Email verification with secure, expiring tokens
+- Verification-email resend
+- JWT access-token authentication
+- Refresh-token generation, rotation, and revocation
+- Refresh-token reuse detection
+- Login restrictions for inactive or unverified accounts
+- Authenticated-user lookup
+- Role-based endpoint authorization
+
+### Candidate Profile Management
+
+- Retrieve the authenticated candidate profile
+- Update professional headline, location, biography, and date of birth
+- Store total experience
+- Validate LinkedIn, GitHub, and portfolio URLs
+- Restrict profile operations to candidate users
+
+### Resume Management
+
+- Upload PDF, DOC, and DOCX resumes
+- Configurable storage location and upload-size limit
+- List candidate resumes
+- Download a candidate-owned resume
+- Set a default resume
+- Delete a resume
+- Automatically promote another resume when the default resume is deleted
+
+### Candidate Frontend
+
+- Candidate registration and sign-in
+- Authentication-token persistence
+- Automatic refresh-token rotation
+- Responsive candidate dashboard
+- Profile editing
+- Resume upload, download, default selection, and deletion
+
+### Recruiter and Company Management
+
+- Recruiter registration and role-based workspace access
+- Recruiter profile retrieval and updates
+- Company creation with an automatic active owner membership
+- Company listing, retrieval, and updates
+- Company owner and administrator authorization
+- Active company member listing
+- Recruiter member assignment and removal
+- Company verification status tracking
+
+### Recruiter Frontend
+
+- Account-type selection during registration
+- Automatic role-based workspace routing
+- Recruiter profile editing
+- Company creation
+- Recruiter company and verification-status overview
+
+### Backend Foundation
+
+- FastAPI application initialization
+- Versioned API routing
+- PostgreSQL and SQLAlchemy integration
+- Alembic migration support
+- Environment-based configuration
+- CORS configuration
+- Centralized logging
+- Consistent JSON error responses
+- Application, database, and API health endpoints
 
 ## Technology Stack
 
@@ -24,200 +120,196 @@ The application follows a modular monolith architecture, with the frontend and b
 
 | Technology | Purpose |
 |---|---|
-| React | User interface development |
-| JavaScript | Frontend programming |
-| HTML5 | Page structure |
-| CSS3 | Styling and responsive layouts |
-| Vite | Frontend development and build tool |
-| Axios | HTTP communication |
-| React Router DOM | Client-side routing |
+| React 19 | Component-based user interface |
+| Vite | Development server and production build tool |
+| JavaScript | Frontend application language |
+| CSS3 | Responsive layout and component styling |
+| Fetch API | Backend HTTP communication |
+| React Router DOM | Routing dependency prepared for future page navigation |
 
 ### Backend
 
 | Technology | Purpose |
 |---|---|
-| Python 3.14 | Backend programming |
-| FastAPI | REST API development |
+| Python 3.14 | Backend runtime |
+| FastAPI | REST API framework |
 | Uvicorn | ASGI application server |
 | SQLAlchemy 2.0 | Database ORM |
-| Pydantic | Data validation and serialization |
-| Pydantic Settings | Environment configuration |
+| Pydantic and Pydantic Settings | Validation and configuration |
 | Psycopg 3 | PostgreSQL connectivity |
 | Alembic | Database migrations |
-| PyJWT | JWT authentication |
+| PyJWT | JWT creation and validation |
 | pwdlib with Argon2 | Password hashing |
+| python-multipart | Multipart resume uploads |
 
-### Database and Development Tools
+### Database and Development
 
 | Technology | Purpose |
 |---|---|
-| PostgreSQL 18 | Relational database |
+| PostgreSQL | Relational data storage |
 | uv | Python dependency and environment management |
 | npm | Frontend package management |
-| pytest | Automated testing |
-| HTTPX | API testing |
-| Ruff | Python linting |
-| Docker Compose | Application orchestration |
+| pytest | Unit and integration testing |
+| HTTPX | FastAPI test client transport |
+| Ruff | Backend linting |
+| ESLint | Frontend linting |
 | Git and GitHub | Version control and source hosting |
 | draw.io | Database ER diagram design |
 
 ## Architecture
 
-JobConnect follows a **Modular Monolith Architecture**.
-
-The frontend and backend are maintained in a monorepo.
+JobConnect follows a modular monolith architecture:
 
 ```text
-                    JobConnect
-                        |
-              ---------------------
-              |                   |
-           Frontend             Backend
-              |                   |
-         React + Vite           FastAPI
-              |                   |
-          Axios Client ------> REST API
-                                  |
-                             SQLAlchemy
-                                  |
-                              PostgreSQL
+JobConnect
+├── frontend/                 React and Vite application
+└── backend/
+    ├── app/
+    │   ├── api/v1/           Versioned API registration
+    │   ├── core/             Configuration, logging, exceptions
+    │   ├── db/               Database session and model base
+    │   └── modules/
+    │       ├── auth/         Authentication and authorization
+    │       ├── candidates/   Candidate profile and resume workflows
+    │       └── companies/    Recruiter profiles and company management
+    ├── alembic/              Database migrations
+    └── tests/                Unit and integration tests
 ```
 
-The backend is organized into functional modules. This keeps related models, schemas, services and API endpoints together while allowing the application to run as a single backend service.
+Request flow:
 
-## Application Modules
+```text
+React frontend
+    → REST API (/api/v1)
+    → FastAPI routers and services
+    → SQLAlchemy ORM
+    → PostgreSQL
+```
 
-The planned application is divided into the following modules:
+The backend keeps models, schemas, services, and routes grouped by business module while running as one FastAPI service.
 
-| No. | Module | Responsibility |
-|---:|---|---|
-| 1 | Authentication and Authorization | Registration, login, token management and access control |
-| 2 | Candidate Management | Candidate profiles, skills, education, experience and resumes |
-| 3 | Recruiter Management | Recruiter profiles and recruiter operations |
-| 4 | Company Management | Company information and memberships |
-| 5 | Job Management | Job creation, publishing, updating and searching |
-| 6 | Application Management | Job applications and application tracking |
-| 7 | Interview Management | Interview scheduling and recruitment workflows |
-| 8 | Notifications | Platform notifications and updates |
-| 9 | Administration | Administrative operations |
+## Repository Structure
 
-These modules represent the planned application scope; implementation is progressing module by module.
+```text
+JobConnect/
+├── backend/
+│   ├── app/
+│   │   ├── api/v1/router.py
+│   │   ├── core/
+│   │   ├── db/
+│   │   └── modules/
+│   ├── alembic/
+│   ├── tests/
+│   ├── pyproject.toml
+│   └── uv.lock
+├── frontend/
+│   ├── src/
+│   │   ├── App.jsx
+│   │   ├── api.js
+│   │   └── App.css
+│   ├── package.json
+│   └── .env.example
+├── docs/database/erd/files/
+├── .env.example
+└── README.md
+```
 
 ## Database Design
 
-The relational database was designed using **Crow's Foot Notation**.
+The database is designed using Crow's Foot notation and covers:
 
-The approved database design contains:
+- Authentication and role management
+- Candidate profiles and career history
+- Recruiter profiles
+- Companies and memberships
+- Jobs and skills
+- Applications and status history
+- Interviews and feedback
+- Notifications
+- Reviews
+- Audit logs
 
-- 26 application tables.
-- 43 relationships.
-- 6 Entity Relationship Diagrams.
+The design contains:
 
-The database covers authentication, candidate profiles, companies, jobs, applications, interviews, notifications and administration.
+- 26 application tables
+- 43 relationships
+- 6 module-specific ER diagrams
+- One initial Alembic migration
 
-### Database Tools
+Database documentation and editable diagram files are available under:
 
-- PostgreSQL for relational data storage.
-- SQLAlchemy 2.0 for ORM mapping.
-- Alembic for database schema migrations.
-
-The current SQLAlchemy metadata registers all 26 tables. Alembic's schema check reports no new upgrade operations against the configured development database.
-
-### ER Diagram Documentation
-
-Database design files are maintained under:
-
-`docs/database/erd/files/`
-
-The documentation includes the master ERD, module-specific diagrams and supporting database design files.
-
-## Implemented Features
-
-### 1. Authentication and Authorization
-
-The authentication module currently supports:
-
-- Candidate and recruiter registration.
-- Password hashing using Argon2.
-- Password verification.
-- JWT access-token generation and validation.
-- Refresh-token generation and rotation.
-- Refresh-token revocation during logout.
-- Detection of refresh-token reuse.
-- Email verification using secure, time-limited tokens.
-- Resending email verification requests.
-- Rejection of login attempts from unverified or inactive accounts.
-- Authenticated-user dependency and role-based access checks.
-
-### 2. Database Integration
-
-- PostgreSQL database configuration.
-- SQLAlchemy engine and session management.
-- Centralized database session dependency.
-- SQLAlchemy models for the application database.
-- Alembic migration configuration.
-- Development and test database support.
-
-### 3. Candidate Profile and Resume Management
-
-- Candidate profile retrieval and update.
-- Professional headline, location, biography, date of birth and experience fields.
-- LinkedIn, GitHub and portfolio URL validation.
-- Resume upload for PDF, DOC and DOCX files.
-- Configurable resume storage and upload-size limit.
-- Resume listing, download, deletion and default-resume selection.
-- Candidate-role authorization for all candidate endpoints.
-- React candidate workspace with login, registration, profile editing and resume management.
-- Frontend authentication-token persistence and automatic refresh-token rotation.
-
-### 4. Backend Foundation
-
-- FastAPI application initialization.
-- Central API router.
-- Environment-based application configuration.
-- CORS configuration.
-- Centralized logging.
-- Custom application exceptions.
-- Consistent API error responses.
-- Application health-check endpoints.
-
-### 5. Automated Testing
-
-The backend uses pytest for unit and integration testing.
-
-**Latest verified result: 114 tests passed.**
-
-Run the test suite from the `backend` directory:
-
-```powershell
-uv run python -m pytest -q
+```text
+docs/database/erd/files/
 ```
 
-## Development Progress
+## API Overview
 
-| Area | Status |
-|---|---|
-| Physical database design and ER diagrams | Completed |
-| Frontend and backend initialization | Completed |
-| FastAPI foundation | Completed |
-| Application configuration | Completed |
-| PostgreSQL integration | Completed |
-| SQLAlchemy model registration | Completed |
-| Alembic migration setup | Completed |
-| Authentication and authorization | Implemented |
-| Email verification | Implemented |
-| Candidate profile and resume APIs | Implemented |
-| Candidate profile/resume frontend | Implemented |
-| Remaining recruitment modules | Planned |
-| Remaining frontend/backend integration | Planned |
-| Docker-based deployment | Planned |
-| Production hosting | Planned |
+The backend is available at:
+
+```text
+http://127.0.0.1:8000
+```
+
+Interactive API documentation:
+
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- ReDoc: `http://127.0.0.1:8000/redoc`
+
+### Authentication endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/auth/register` | Register a candidate or recruiter |
+| POST | `/api/v1/auth/login` | Authenticate and receive tokens |
+| POST | `/api/v1/auth/refresh` | Rotate refresh tokens |
+| POST | `/api/v1/auth/logout` | Revoke a refresh token |
+| GET | `/api/v1/auth/me` | Retrieve the authenticated user |
+| POST | `/api/v1/auth/verify-email` | Verify an email address |
+| POST | `/api/v1/auth/resend-verification` | Request a new verification email |
+
+### Candidate endpoints
+
+All candidate endpoints require a valid candidate access token.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/candidates/me/profile` | Retrieve candidate profile |
+| PUT | `/api/v1/candidates/me/profile` | Update candidate profile |
+| POST | `/api/v1/candidates/me/resumes` | Upload a resume |
+| GET | `/api/v1/candidates/me/resumes` | List resumes |
+| GET | `/api/v1/candidates/me/resumes/{id}/download` | Download a resume |
+| PATCH | `/api/v1/candidates/me/resumes/{id}/default` | Set the default resume |
+| DELETE | `/api/v1/candidates/me/resumes/{id}` | Delete a resume |
+
+### Recruiter and company endpoints
+
+All recruiter endpoints require a valid recruiter access token.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/companies/me/profile` | Retrieve recruiter profile |
+| PUT | `/api/v1/companies/me/profile` | Update recruiter profile |
+| POST | `/api/v1/companies` | Create a company |
+| GET | `/api/v1/companies` | List the recruiter's companies |
+| GET | `/api/v1/companies/{id}` | Retrieve a company |
+| PUT | `/api/v1/companies/{id}` | Update a company |
+| GET | `/api/v1/companies/{id}/members` | List active company members |
+| POST | `/api/v1/companies/{id}/members` | Add a recruiter to a company |
+| DELETE | `/api/v1/companies/{id}/members/{member_id}` | Remove a company member |
+
+### Health endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/` | API welcome response |
+| GET | `/health` | Application health |
+| GET | `/db-health` | Database connectivity |
 
 ## Getting Started
 
 ### Prerequisites
 
-Install the following tools:
+Install:
 
 - Python 3.14
 - uv
@@ -225,105 +317,206 @@ Install the following tools:
 - PostgreSQL
 - Git
 
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```powershell
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/Ajmal-Basha/JobConnect.git
 cd JobConnect
 ```
 
-### 2. Configure Environment Variables
+### 2. Configure the backend
 
-Create a local environment file from the example:
+Create the project-root `.env` file:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Update the local `.env` file with your PostgreSQL credentials and a secure JWT secret.
+Update database credentials, JWT secret, frontend origin, and resume storage settings.
 
-Do not commit `.env` to version control.
+### 3. Set up PostgreSQL
 
-### 3. Set Up the Backend
+Create the development database configured in `.env`, for example:
+
+```text
+jobconnect_db
+```
+
+The database user must have permission to create and modify tables.
+
+### 4. Install backend dependencies
 
 ```powershell
 cd backend
 uv sync
 ```
 
-### 4. Apply Database Migrations
-
-Ensure PostgreSQL is running and the configured database exists.
+### 5. Apply database migrations
 
 ```powershell
 uv run python -m alembic upgrade head
 ```
 
-### 5. Start the Backend
+### 6. Start the backend
 
 ```powershell
 uv run uvicorn app.main:app --reload
 ```
 
-Backend URL:
+The backend will be available at `http://127.0.0.1:8000`.
 
-`http://127.0.0.1:8000`
+### 7. Configure the frontend
 
-### 6. API Documentation
+In a new terminal:
 
-FastAPI Swagger UI:
+```powershell
+cd frontend
+Copy-Item .env.example .env
+npm install
+```
 
-`http://127.0.0.1:8000/docs`
+The default frontend API URL is:
 
-ReDoc:
+```text
+http://localhost:8000/api/v1
+```
 
-`http://127.0.0.1:8000/redoc`
+### 8. Start the frontend
 
-Health check:
+```powershell
+npm run dev
+```
 
-`http://127.0.0.1:8000/health`
+The Vite development server normally runs at `http://localhost:5173`.
 
-### 7. Frontend
+## Environment Configuration
 
-The React and Vite frontend has been initialized. Full application workflows and backend integration are part of the ongoing development.
+### Backend `.env`
 
-## Security Considerations
+The backend loads configuration from the project-root `.env` file.
 
-- Passwords are stored using Argon2 hashing.
-- JWT secrets and database credentials are managed through environment variables.
+| Variable | Purpose |
+|---|---|
+| `APP_NAME` | Application name |
+| `APP_ENV` | `development`, `testing`, or `production` |
+| `DEBUG` | Enable development debugging |
+| `DB_HOST` | PostgreSQL host |
+| `DB_PORT` | PostgreSQL port |
+| `DB_NAME` | Development database name |
+| `DB_USER` | PostgreSQL user |
+| `DB_PASSWORD` | PostgreSQL password |
+| `JWT_SECRET_KEY` | JWT signing secret |
+| `JWT_ALGORITHM` | JWT algorithm (`HS256`) |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Access-token lifetime |
+| `REFRESH_TOKEN_EXPIRE_DAYS` | Refresh-token lifetime |
+| `FRONTEND_URL` | Allowed frontend origin |
+| `RESUME_STORAGE_DIR` | Resume file storage directory |
+| `RESUME_MAX_FILE_SIZE_MB` | Maximum resume upload size |
+| `SMTP_*` | Optional email delivery configuration |
+
+### Frontend `.env`
+
+| Variable | Purpose |
+|---|---|
+| `VITE_API_URL` | Base URL for the FastAPI v1 API |
+
+Never commit `.env` files or credentials.
+
+## Testing and Quality Checks
+
+### Backend tests
+
+Run from the `backend` directory:
+
+```powershell
+uv run python -m pytest -q
+```
+
+Current verified result:
+
+```text
+120 passed
+```
+
+### Backend lint
+
+```powershell
+uv run ruff check .
+```
+
+### Frontend lint
+
+```powershell
+npm run lint
+```
+
+### Frontend production build
+
+```powershell
+npm run build
+```
+
+## Development Status
+
+| Area | Status |
+|---|---|
+| Repository and project setup | Completed |
+| Database design and ER diagrams | Completed |
+| PostgreSQL and SQLAlchemy integration | Completed |
+| Alembic migration setup | Completed |
+| FastAPI foundation | Completed |
+| Authentication and authorization | Completed |
+| Email verification | Completed |
+| Candidate profile APIs | Completed |
+| Resume upload and management APIs | Completed |
+| Candidate frontend workspace | Completed |
+| Recruiter profile APIs | Completed |
+| Company creation and management APIs | Completed |
+| Company membership APIs | Completed |
+| Recruiter frontend workspace | Completed |
+| Job posting and search | Planned |
+| Applications and saved jobs | Planned |
+| Interviews and feedback | Planned |
+| Notifications | Planned |
+| Administration | Planned |
+| Docker Compose | Planned |
+| CI/CD | Planned |
+| Cloud deployment | Planned |
+
+## Roadmap
+
+Recruiter and company management are complete. The next development phase is job posting and discovery:
+
+1. Job category and skill management
+2. Recruiter job creation and editing
+3. Job publishing and approval workflows
+4. Candidate job search and filtering
+5. Job-detail frontend integration
+
+Following phases:
+
+1. Candidate applications and saved jobs
+2. Interview scheduling and feedback
+3. Notifications
+4. Administrative operations
+5. Docker Compose and CI/CD
+6. Production deployment and monitoring
+
+## Security Notes
+
+- Passwords are hashed using Argon2.
+- JWT secrets and database credentials are loaded from environment variables.
 - Refresh tokens and email verification tokens are stored as hashes.
 - Email verification is required before login.
-- Refresh-token rotation and revocation are implemented.
-- Sensitive configuration files are excluded through `.gitignore`.
+- Refresh-token rotation and reuse detection are implemented.
+- Candidate endpoints require candidate-role authorization.
+- Resume files are stored with generated names and restricted file types.
+- Environment files and sensitive configuration are excluded by `.gitignore`.
 
-## Planned Development
+## License
 
-The remaining development work includes:
-
-1. Recruiter and company management workflows.
-2. Job posting and search APIs.
-3. Job application workflows.
-4. Interview scheduling.
-5. Notification management.
-6. Administrative functionality.
-7. Remaining React frontend development and API integration.
-8. Additional automated testing and security reviews.
-9. Docker Compose configuration.
-10. CI/CD pipeline.
-11. Cloud deployment and production hosting.
-
-## Development Approach
-
-The project is being developed incrementally, with emphasis on:
-
-- Modular and maintainable code.
-- Database normalization and integrity.
-- Secure authentication and authorization.
-- API-driven application design.
-- Automated testing.
-- Version control and documentation.
-- Deployment readiness.
+License information has not yet been added to this repository.
 
 ---
 
-**JobConnect – Connecting Talent with Opportunities.**
+**JobConnect — Connecting Talent with Opportunities.**

@@ -109,14 +109,14 @@ export function loginCandidate(email, password) {
   })
 }
 
-export function registerCandidate(full_name, email, password) {
+export function registerCandidate(full_name, email, password, role = 'CANDIDATE') {
   return apiRequest('/auth/register', {
     method: 'POST',
     body: {
       full_name,
       email,
       password,
-      role: 'CANDIDATE',
+      role,
     },
   })
 }
@@ -171,6 +171,64 @@ export function downloadResume(resumeId, tokens) {
   return apiRequest(
     `/candidates/me/resumes/${resumeId}/download`,
     { responseType: 'blob' },
+    tokens,
+  )
+}
+
+export function getRecruiterProfile(tokens) {
+  return apiRequest('/companies/me/profile', {}, tokens)
+}
+
+export function updateRecruiterProfile(profile, tokens) {
+  return apiRequest(
+    '/companies/me/profile',
+    { method: 'PUT', body: profile },
+    tokens,
+  )
+}
+
+export function getRecruiterCompanies(tokens) {
+  return apiRequest('/companies', {}, tokens)
+}
+
+export function createRecruiterCompany(company, tokens) {
+  return apiRequest(
+    '/companies',
+    { method: 'POST', body: company },
+    tokens,
+  )
+}
+
+export function updateRecruiterCompany(companyId, company, tokens) {
+  return apiRequest(
+    `/companies/${companyId}`,
+    { method: 'PUT', body: company },
+    tokens,
+  )
+}
+
+export function getCompanyMembers(companyId, tokens) {
+  return apiRequest(`/companies/${companyId}/members`, {}, tokens)
+}
+
+export function addCompanyMember(companyId, recruiterProfileId, companyRole, tokens) {
+  return apiRequest(
+    `/companies/${companyId}/members`,
+    {
+      method: 'POST',
+      body: {
+        recruiter_profile_id: recruiterProfileId,
+        company_role: companyRole,
+      },
+    },
+    tokens,
+  )
+}
+
+export function removeCompanyMember(companyId, memberId, tokens) {
+  return apiRequest(
+    `/companies/${companyId}/members/${memberId}`,
+    { method: 'DELETE' },
     tokens,
   )
 }

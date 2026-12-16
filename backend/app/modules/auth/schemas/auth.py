@@ -157,6 +157,7 @@ class RegisteredUserResponse(BaseModel):
     full_name: str
     email: EmailStr
     phone: str | None
+    role_name: str | None = None
     is_email_verified: bool
     created_at: datetime
 

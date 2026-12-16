@@ -37,7 +37,7 @@ from app.modules.auth.services.registration import register_user
 from app.modules.auth.services.login import login_user
 from app.modules.auth.services.tokens import refresh_tokens, logout_user
 from app.modules.auth.dependencies import get_current_user
-from app.modules.auth.models import User
+from app.modules.auth.models import Role, User
 from app.modules.auth.services.email_verification import (
     verify_email as verify_email_service,
     resend_verification_email,
@@ -132,9 +132,19 @@ def logout(
 )
 def get_authenticated_user(
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """Return the profile of the authenticated user."""
-    return current_user
+    role = db.get(Role, current_user.role_id)
+    return {
+        "id": current_user.id,
+        "full_name": current_user.full_name,
+        "email": current_user.email,
+        "phone": current_user.phone,
+        "role_name": role.name if role is not None else None,
+        "is_email_verified": current_user.is_email_verified,
+        "created_at": current_user.created_at,
+    }
 
 
 
