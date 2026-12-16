@@ -33,6 +33,18 @@ class Job(Base):
 
     __table_args__ = (
         CheckConstraint(
+            "employment_type IN ('FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERNSHIP', 'TEMPORARY')",
+            name="ck_jobs_employment_type",
+        ),
+        CheckConstraint(
+            "work_mode IN ('ON_SITE', 'REMOTE', 'HYBRID')",
+            name="ck_jobs_work_mode",
+        ),
+        CheckConstraint(
+            "status IN ('DRAFT', 'PENDING_APPROVAL', 'PUBLISHED', 'REJECTED', 'CLOSED')",
+            name="ck_jobs_status",
+        ),
+        CheckConstraint(
             """
             (experience_min IS NULL OR experience_min >= 0)
             AND
@@ -155,6 +167,7 @@ class Job(Base):
     status: Mapped[str] = mapped_column(
         String(30),
         nullable=False,
+        server_default=text("'DRAFT'"),
     )
 
     approved_by: Mapped[int | None] = mapped_column(

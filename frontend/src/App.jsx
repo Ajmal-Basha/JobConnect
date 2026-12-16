@@ -8,6 +8,8 @@ import {
   getCurrentUser,
   getRecruiterCompanies,
   getRecruiterProfile,
+  getRecruiterJobs,
+  getJobCategories,
   getStoredTokens,
   loginCandidate,
   registerCandidate,
@@ -17,6 +19,9 @@ import {
   updateRecruiterProfile,
   uploadCandidateResume,
   createRecruiterCompany,
+  createJob,
+  submitJob,
+  searchJobs,
 } from './api'
 import './App.css'
 
@@ -406,6 +411,9 @@ function CandidateDashboard({ tokens, onLogout }) {
   const [user, setUser] = useState(null)
   const [profile, setProfile] = useState(null)
   const [resumes, setResumes] = useState([])
+  const [jobs, setJobs] = useState([])
+  const [jobKeyword, setJobKeyword] = useState('')
+  const [jobLocation, setJobLocation] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -416,12 +424,14 @@ function CandidateDashboard({ tokens, onLogout }) {
       getCurrentUser(tokens),
       getCandidateProfile(tokens),
       getCandidateResumes(tokens),
+      searchJobs(),
     ])
-      .then(([userResult, profileResult, resumeResult]) => {
+      .then(([userResult, profileResult, resumeResult, jobsResult]) => {
         if (!active) return
         setUser(userResult)
         setProfile(profileResult.data)
         setResumes(resumeResult.data)
+        setJobs(jobsResult.data)
         setError('')
       })
       .catch((requestError) => {
@@ -440,6 +450,20 @@ function CandidateDashboard({ tokens, onLogout }) {
     try {
       const result = await getCandidateResumes(tokens)
       setResumes(result.data)
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function searchForJobs(event) {
+    event.preventDefault()
+    setError('')
+    try {
+      const result = await searchJobs({
+        keyword: jobKeyword,
+        location: jobLocation,
+      })
+      setJobs(result.data)
     } catch (requestError) {
       setError(requestError.message)
     }
@@ -495,6 +519,52 @@ function CandidateDashboard({ tokens, onLogout }) {
         tokens={tokens}
         onChanged={refreshResumes}
       />
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="eyebrow">Discover jobs</p>
+            <h2>Published opportunities</h2>
+          </div>
+        </div>
+        <form className="profile-form" onSubmit={searchForJobs}>
+          <div className="field-grid">
+            <label>
+              Keyword
+              <input
+                value={jobKeyword}
+                onChange={(event) => setJobKeyword(event.target.value)}
+              />
+            </label>
+            <label>
+              Location
+              <input
+                value={jobLocation}
+                onChange={(event) => setJobLocation(event.target.value)}
+              />
+            </label>
+          </div>
+          <button className="primary-button">Search jobs</button>
+        </form>
+        {jobs.length === 0 ? (
+          <p className="empty-state">No published jobs match your search.</p>
+        ) : (
+          <div className="resume-list">
+            {jobs.map((job) => (
+              <article className="resume-row" key={job.id}>
+                <div>
+                  <strong>{job.title}</strong>
+                  <span>
+                    {job.location || 'Location flexible'}
+                    {' · '}
+                    {job.employment_type.replaceAll('_', ' ').toLowerCase()}
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </main>
   )
 }
@@ -502,6 +572,15 @@ function CandidateDashboard({ tokens, onLogout }) {
 function RecruiterDashboard({ tokens, onLogout }) {
   const [user, setUser] = useState(null)
   const [companies, setCompanies] = useState([])
+  const [categories, setCategories] = useState([])
+  const [jobs, setJobs] = useState([])
+  const [jobCompanyId, setJobCompanyId] = useState('')
+  const [jobCategoryId, setJobCategoryId] = useState('')
+  const [jobTitle, setJobTitle] = useState('')
+  const [jobDescription, setJobDescription] = useState('')
+  const [jobLocation, setJobLocation] = useState('')
+  const [jobEmploymentType, setJobEmploymentType] = useState('FULL_TIME')
+  const [jobWorkMode, setJobWorkMode] = useState('ON_SITE')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [designation, setDesignation] = useState('')
@@ -516,13 +595,17 @@ function RecruiterDashboard({ tokens, onLogout }) {
       getCurrentUser(tokens),
       getRecruiterProfile(tokens),
       getRecruiterCompanies(tokens),
+      getJobCategories(),
+      getRecruiterJobs(tokens),
     ])
-      .then(([userResult, profileResult, companiesResult]) => {
+      .then(([userResult, profileResult, companiesResult, categoriesResult, jobsResult]) => {
         if (!active) return
         setUser(userResult)
         setDesignation(profileResult.data.designation || '')
         setDepartment(profileResult.data.department || '')
         setCompanies(companiesResult.data)
+        setCategories(categoriesResult.data)
+        setJobs(jobsResult.data)
       })
       .catch((requestError) => {
         if (active) setError(requestError.message)
@@ -568,6 +651,43 @@ function RecruiterDashboard({ tokens, onLogout }) {
       setCompanies((current) => [result.data, ...current])
       setCompanyName('')
       setCompanyWebsite('')
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function submitJobCreation(event) {
+    event.preventDefault()
+    setError('')
+    try {
+      const result = await createJob(
+        {
+          company_id: Number(jobCompanyId),
+          category_id: Number(jobCategoryId),
+          title: jobTitle,
+          description: jobDescription,
+          location: jobLocation || null,
+          employment_type: jobEmploymentType,
+          work_mode: jobWorkMode,
+        },
+        tokens,
+      )
+      setJobs((current) => [result.data, ...current])
+      setJobTitle('')
+      setJobDescription('')
+      setJobLocation('')
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function submitForApproval(jobId) {
+    setError('')
+    try {
+      const result = await submitJob(jobId, tokens)
+      setJobs((current) =>
+        current.map((job) => (job.id === jobId ? result.data : job)),
+      )
     } catch (requestError) {
       setError(requestError.message)
     }
@@ -666,6 +786,126 @@ function RecruiterDashboard({ tokens, onLogout }) {
                     {company.verification_status}
                   </span>
                 </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="eyebrow">Job postings</p>
+            <h2>Create and submit jobs</h2>
+          </div>
+        </div>
+        <form className="profile-form" onSubmit={submitJobCreation}>
+          <div className="field-grid">
+            <label>
+              Company
+              <select
+                value={jobCompanyId}
+                onChange={(event) => setJobCompanyId(event.target.value)}
+                required
+              >
+                <option value="">Select a company</option>
+                {companies.map((company) => (
+                  <option value={company.id} key={company.id}>
+                    {company.company_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Category
+              <select
+                value={jobCategoryId}
+                onChange={(event) => setJobCategoryId(event.target.value)}
+                required
+              >
+                <option value="">Select a category</option>
+                {categories.map((category) => (
+                  <option value={category.id} key={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label>
+            Job title
+            <input
+              value={jobTitle}
+              onChange={(event) => setJobTitle(event.target.value)}
+              minLength="3"
+              required
+            />
+          </label>
+          <label>
+            Description
+            <textarea
+              value={jobDescription}
+              onChange={(event) => setJobDescription(event.target.value)}
+              minLength="20"
+              rows="5"
+              required
+            />
+          </label>
+          <div className="field-grid">
+            <label>
+              Location
+              <input
+                value={jobLocation}
+                onChange={(event) => setJobLocation(event.target.value)}
+              />
+            </label>
+            <label>
+              Employment type
+              <select
+                value={jobEmploymentType}
+                onChange={(event) => setJobEmploymentType(event.target.value)}
+              >
+                <option value="FULL_TIME">Full time</option>
+                <option value="PART_TIME">Part time</option>
+                <option value="CONTRACT">Contract</option>
+                <option value="INTERNSHIP">Internship</option>
+                <option value="TEMPORARY">Temporary</option>
+              </select>
+            </label>
+            <label>
+              Work mode
+              <select
+                value={jobWorkMode}
+                onChange={(event) => setJobWorkMode(event.target.value)}
+              >
+                <option value="ON_SITE">On site</option>
+                <option value="REMOTE">Remote</option>
+                <option value="HYBRID">Hybrid</option>
+              </select>
+            </label>
+          </div>
+          <button className="primary-button">Create draft</button>
+        </form>
+
+        {jobs.length === 0 ? (
+          <p className="empty-state">No job postings yet.</p>
+        ) : (
+          <div className="resume-list">
+            {jobs.map((job) => (
+              <article className="resume-row" key={job.id}>
+                <div>
+                  <strong>{job.title}</strong>
+                  <span>
+                    {job.location || 'Location flexible'} · {job.status}
+                  </span>
+                </div>
+                {(job.status === 'DRAFT' || job.status === 'REJECTED') && (
+                  <div className="resume-actions">
+                    <button type="button" onClick={() => submitForApproval(job.id)}>
+                      Submit for approval
+                    </button>
+                  </div>
+                )}
               </article>
             ))}
           </div>

@@ -232,3 +232,46 @@ export function removeCompanyMember(companyId, memberId, tokens) {
     tokens,
   )
 }
+
+export function getJobCategories() {
+  return apiRequest('/jobs/categories')
+}
+
+export function getSkills() {
+  return apiRequest('/jobs/skills')
+}
+
+export function getRecruiterJobs(tokens) {
+  return apiRequest('/jobs/recruiter/me', {}, tokens)
+}
+
+export function createJob(job, tokens) {
+  return apiRequest('/jobs', { method: 'POST', body: job }, tokens)
+}
+
+export function updateJob(jobId, job, tokens) {
+  return apiRequest(`/jobs/${jobId}`, { method: 'PUT', body: job }, tokens)
+}
+
+export function submitJob(jobId, tokens) {
+  return apiRequest(`/jobs/${jobId}/submit`, { method: 'POST' }, tokens)
+}
+
+export function closeJob(jobId, tokens) {
+  return apiRequest(`/jobs/${jobId}/close`, { method: 'POST' }, tokens)
+}
+
+export function searchJobs(filters = {}) {
+  const query = new URLSearchParams()
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value !== '' && value !== null && value !== undefined) {
+      query.set(key, value)
+    }
+  })
+  const suffix = query.toString() ? `?${query.toString()}` : ''
+  return apiRequest(`/jobs${suffix}`)
+}
+
+export function getPublishedJob(jobId) {
+  return apiRequest(`/jobs/${jobId}`)
+}

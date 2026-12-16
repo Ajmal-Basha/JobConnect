@@ -17,6 +17,7 @@ from fastapi import APIRouter
 from app.modules.auth.router import auth_router
 from app.modules.candidates.router import candidates_router
 from app.modules.companies.router import companies_router
+from app.modules.jobs.router import jobs_router
 
 # =========================================================
 # 1. CREATE CENTRAL API ROUTER
@@ -59,6 +60,7 @@ def api_version():
 api_router.include_router(auth_router)
 api_router.include_router(candidates_router)
 api_router.include_router(companies_router)
+api_router.include_router(jobs_router)
 
 # Other module routers will be integrated as they are implemented.
 # Candidates

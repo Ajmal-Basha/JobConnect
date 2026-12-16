@@ -4,7 +4,7 @@
 
 JobConnect connects candidates, recruiters, and companies through a centralized recruitment platform. The project is being developed incrementally as a modular monolith, with a React frontend and a versioned FastAPI backend maintained in one repository.
 
-> **Current development stage:** Project foundation, PostgreSQL integration, authentication, candidate profile/resume management, and recruiter/company management are implemented. Job, application, interview, notification, and administration workflows are planned.
+> **Current development stage:** Project foundation, PostgreSQL integration, authentication, candidate profile/resume management, recruiter/company management, and job posting/discovery are implemented. Application, interview, notification, and administration workflows are planned.
 
 ## Table of Contents
 
@@ -102,6 +102,18 @@ The application emphasizes:
 - Company creation
 - Recruiter company and verification-status overview
 
+### Job Posting and Discovery
+
+- Active job-category and professional-skill reference data
+- Recruiter job creation and editing
+- Draft, pending, published, rejected, and closed job statuses
+- Job submission for administrator approval
+- Administrator approval and rejection workflows
+- Verified-company requirement before publication
+- Public keyword, location, category, employment-type, and work-mode search
+- Published job-detail retrieval
+- Recruiter job overview and approval-status visibility
+
 ### Backend Foundation
 
 - FastAPI application initialization
@@ -171,7 +183,8 @@ JobConnect
     │   └── modules/
     │       ├── auth/         Authentication and authorization
     │       ├── candidates/   Candidate profile and resume workflows
-    │       └── companies/    Recruiter profiles and company management
+    │       ├── companies/    Recruiter profiles and company management
+    │       └── jobs/         Job posting, approval, and discovery
     ├── alembic/              Database migrations
     └── tests/                Unit and integration tests
 ```
@@ -234,7 +247,7 @@ The design contains:
 - 26 application tables
 - 43 relationships
 - 6 module-specific ER diagrams
-- One initial Alembic migration
+- Alembic migrations for the initial schema and later phase constraints
 
 Database documentation and editable diagram files are available under:
 
@@ -297,6 +310,24 @@ All recruiter endpoints require a valid recruiter access token.
 | POST | `/api/v1/companies/{id}/members` | Add a recruiter to a company |
 | DELETE | `/api/v1/companies/{id}/members/{member_id}` | Remove a company member |
 
+### Job endpoints
+
+Public endpoints support published-job discovery. Recruiter and administrator endpoints require the matching access-token role.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/jobs/categories` | List active job categories |
+| GET | `/api/v1/jobs/skills` | List professional skills |
+| GET | `/api/v1/jobs` | Search published jobs |
+| GET | `/api/v1/jobs/{id}` | Retrieve a published job |
+| POST | `/api/v1/jobs` | Create a recruiter job draft |
+| GET | `/api/v1/jobs/recruiter/me` | List recruiter company jobs |
+| PUT | `/api/v1/jobs/{id}` | Edit a draft or rejected job |
+| POST | `/api/v1/jobs/{id}/submit` | Submit a job for approval |
+| POST | `/api/v1/jobs/{id}/close` | Close a pending or published job |
+| GET | `/api/v1/jobs/admin/pending` | List jobs awaiting approval |
+| POST | `/api/v1/jobs/{id}/review` | Approve or reject a pending job |
+
 ### Health endpoints
 
 | Method | Endpoint | Purpose |
@@ -357,7 +388,13 @@ uv sync
 uv run python -m alembic upgrade head
 ```
 
-### 6. Start the backend
+### 6. Seed roles and job reference data
+
+```powershell
+uv run python -m app.db.seeds.run
+```
+
+### 7. Start the backend
 
 ```powershell
 uv run uvicorn app.main:app --reload
@@ -365,7 +402,7 @@ uv run uvicorn app.main:app --reload
 
 The backend will be available at `http://127.0.0.1:8000`.
 
-### 7. Configure the frontend
+### 8. Configure the frontend
 
 In a new terminal:
 
@@ -381,7 +418,7 @@ The default frontend API URL is:
 http://localhost:8000/api/v1
 ```
 
-### 8. Start the frontend
+### 9. Start the frontend
 
 ```powershell
 npm run dev
@@ -435,7 +472,7 @@ uv run python -m pytest -q
 Current verified result:
 
 ```text
-120 passed
+122 passed
 ```
 
 ### Backend lint
@@ -474,7 +511,11 @@ npm run build
 | Company creation and management APIs | Completed |
 | Company membership APIs | Completed |
 | Recruiter frontend workspace | Completed |
-| Job posting and search | Planned |
+| Job category and skill APIs | Completed |
+| Recruiter job creation and editing | Completed |
+| Job approval and publishing workflows | Completed |
+| Public job search and detail APIs | Completed |
+| Candidate and recruiter job frontend views | Completed |
 | Applications and saved jobs | Planned |
 | Interviews and feedback | Planned |
 | Notifications | Planned |
@@ -485,13 +526,13 @@ npm run build
 
 ## Roadmap
 
-Recruiter and company management are complete. The next development phase is job posting and discovery:
+Job posting and discovery are complete. The next development phase is candidate applications and saved jobs:
 
-1. Job category and skill management
-2. Recruiter job creation and editing
-3. Job publishing and approval workflows
-4. Candidate job search and filtering
-5. Job-detail frontend integration
+1. Job application submission
+2. Resume selection for applications
+3. Application status history
+4. Saved-job management
+5. Candidate application and saved-job frontend views
 
 Following phases:
 
