@@ -143,7 +143,7 @@ The application emphasizes:
 
 | Technology | Purpose |
 |---|---|
-| Python 3.14 | Backend runtime |
+| Python 3.12+ | Backend runtime (3.12–3.14) |
 | FastAPI | REST API framework |
 | Uvicorn | ASGI application server |
 | SQLAlchemy 2.0 | Database ORM |
@@ -342,7 +342,7 @@ Public endpoints support published-job discovery. Recruiter and administrator en
 
 Install:
 
-- Python 3.14
+- Python 3.12, 3.13, or 3.14
 - uv
 - Node.js and npm
 - PostgreSQL

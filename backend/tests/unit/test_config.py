@@ -17,11 +17,9 @@ Test coverage:
 """
 
 import pytest
-
 from pydantic import ValidationError
 
 from app.core.config import Settings
-
 
 # =========================================================
 # 1. REUSABLE VALID CONFIGURATION
@@ -103,6 +101,21 @@ def test_secret_values_are_protected():
 
     assert str(settings.db_password) == "**********"
     assert str(settings.jwt_secret_key) == "**********"
+
+
+@pytest.mark.parametrize(
+    "empty_value",
+    [
+        "",
+        "   ",
+    ],
+)
+def test_empty_smtp_from_email_is_treated_as_unconfigured(empty_value):
+    settings = create_settings(
+        smtp_from_email=empty_value,
+    )
+
+    assert settings.smtp_from_email is None
 
 
 # =========================================================

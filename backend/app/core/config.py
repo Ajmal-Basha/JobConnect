@@ -227,6 +227,7 @@ class Settings(BaseSettings):
     @field_validator(
         "smtp_host",
         "smtp_username",
+        "smtp_from_email",
         mode="before",
     )
     @classmethod
