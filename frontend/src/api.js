@@ -2,6 +2,7 @@ const API_URL =
   import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
 
 const TOKEN_KEY = 'jobconnect-auth'
+const refreshesInProgress = new Map()
 
 export function getStoredTokens() {
   try {
@@ -50,6 +51,27 @@ async function refreshTokens(tokens) {
   return refreshed
 }
 
+function getRefreshedTokens(tokens) {
+  const storedTokens = getStoredTokens()
+  if (
+    storedTokens?.refresh_token &&
+    storedTokens.refresh_token !== tokens.refresh_token
+  ) {
+    return Promise.resolve(storedTokens)
+  }
+
+  const refreshToken = tokens.refresh_token
+  let refreshPromise = refreshesInProgress.get(refreshToken)
+  if (!refreshPromise) {
+    refreshPromise = refreshTokens(tokens).finally(() => {
+      refreshesInProgress.delete(refreshToken)
+    })
+    refreshesInProgress.set(refreshToken, refreshPromise)
+  }
+
+  return refreshPromise
+}
+
 export async function apiRequest(
   path,
   { method = 'GET', body, formData, responseType = 'json' } = {},
@@ -80,7 +102,7 @@ export async function apiRequest(
     tokens?.refresh_token &&
     path !== '/auth/refresh'
   ) {
-    const refreshed = await refreshTokens(tokens)
+    const refreshed = await getRefreshedTokens(tokens)
     return apiRequest(
       path,
       { method, body, formData, responseType },
@@ -353,4 +375,24 @@ export function scheduleInterview(applicationId, interview, tokens) {
     { method: 'POST', body: interview },
     tokens,
   )
+}
+
+export function getMyNotifications(tokens) {
+  return apiRequest('/notifications/me', {}, tokens)
+}
+
+export function getUnreadNotificationCount(tokens) {
+  return apiRequest('/notifications/me/unread-count', {}, tokens)
+}
+
+export function markNotificationRead(notificationId, tokens) {
+  return apiRequest(
+    `/notifications/me/${notificationId}/read`,
+    { method: 'PATCH' },
+    tokens,
+  )
+}
+
+export function markAllNotificationsRead(tokens) {
+  return apiRequest('/notifications/me/read-all', { method: 'POST' }, tokens)
 }

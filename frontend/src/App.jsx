@@ -33,6 +33,10 @@ import {
   submitRecruitmentFeedback,
   getRecruiterInterviews,
   updateInterviewStatus,
+  getMyNotifications,
+  getUnreadNotificationCount,
+  markNotificationRead,
+  markAllNotificationsRead,
 } from './api'
 import './App.css'
 
@@ -159,6 +163,119 @@ function AuthPanel({ onAuthenticated }) {
         </form>
       </section>
     </main>
+  )
+}
+
+function NotificationPanel({ tokens }) {
+  const [notifications, setNotifications] = useState([])
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  async function refresh() {
+    const [notificationResult, countResult] = await Promise.all([
+      getMyNotifications(tokens),
+      getUnreadNotificationCount(tokens),
+    ])
+    setNotifications(notificationResult.data)
+    setUnreadCount(countResult.data.unread_count)
+  }
+
+  useEffect(() => {
+    let active = true
+    Promise.all([
+      getMyNotifications(tokens),
+      getUnreadNotificationCount(tokens),
+    ])
+      .then(([notificationResult, countResult]) => {
+        if (!active) return
+        setNotifications(notificationResult.data)
+        setUnreadCount(countResult.data.unread_count)
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [tokens])
+
+  async function markRead(notificationId) {
+    setError('')
+    try {
+      await markNotificationRead(notificationId, tokens)
+      await refresh()
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function markAllRead() {
+    setError('')
+    try {
+      await markAllNotificationsRead(tokens)
+      await refresh()
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  return (
+    <section className="panel">
+      <div className="panel-heading">
+        <div>
+          <p className="eyebrow">Notifications</p>
+          <h2>{unreadCount} unread</h2>
+        </div>
+        {unreadCount > 0 && (
+          <button
+            className="secondary-button"
+            type="button"
+            onClick={markAllRead}
+          >
+            Mark all as read
+          </button>
+        )}
+      </div>
+      {error && <p className="form-error">{error}</p>}
+      {loading ? (
+        <p className="empty-state">Loading notifications...</p>
+      ) : notifications.length === 0 ? (
+        <p className="empty-state">You have no notifications.</p>
+      ) : (
+        <div className="resume-list">
+          {notifications.map((notification) => (
+            <article
+              className="resume-row"
+              key={notification.id}
+              aria-label={notification.is_read ? 'Read notification' : 'Unread notification'}
+            >
+              <div>
+                <strong>
+                  {notification.title}
+                  {!notification.is_read && ' · New'}
+                </strong>
+                <span>{notification.message}</span>
+                <span>
+                  {new Date(notification.created_at).toLocaleString()}
+                </span>
+              </div>
+              {!notification.is_read && (
+                <button
+                  type="button"
+                  onClick={() => markRead(notification.id)}
+                >
+                  Mark as read
+                </button>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -620,6 +737,8 @@ function CandidateDashboard({ tokens, onLogout }) {
         </button>
       </header>
 
+      <NotificationPanel tokens={tokens} />
+
       {error && <p className="form-error">{error}</p>}
 
       <section className="panel">
@@ -1031,6 +1150,8 @@ function RecruiterDashboard({ tokens, onLogout }) {
           Sign out
         </button>
       </header>
+
+      <NotificationPanel tokens={tokens} />
 
       {error && <p className="form-error">{error}</p>}
 

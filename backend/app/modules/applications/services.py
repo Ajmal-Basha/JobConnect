@@ -15,7 +15,9 @@ from app.modules.applications.models import (
     SavedJob,
 )
 from app.modules.candidates.models import CandidateProfile, Resume
+from app.modules.companies.models import CompanyMember, RecruiterProfile
 from app.modules.jobs.models import Job
+from app.modules.notifications.services import create_notification
 
 VALID_APPLICATION_STATUSES = {
     "SUBMITTED",
@@ -110,6 +112,35 @@ def apply_for_job(
                 remarks="Application submitted.",
             )
         )
+        create_notification(
+            db,
+            user_id=user_id,
+            title="Application submitted",
+            message=f"Your application for {job.title} was submitted.",
+            notification_type="APPLICATION_SUBMITTED",
+            application_id=application.id,
+        )
+        recruiter_user_ids = db.scalars(
+            select(RecruiterProfile.user_id)
+            .join(
+                CompanyMember,
+                CompanyMember.recruiter_id == RecruiterProfile.id,
+            )
+            .where(
+                CompanyMember.company_id == job.company_id,
+                CompanyMember.membership_status == "ACTIVE",
+            )
+            .distinct()
+        )
+        for recruiter_user_id in recruiter_user_ids:
+            create_notification(
+                db,
+                user_id=recruiter_user_id,
+                title="New job application",
+                message=f"A candidate applied for {job.title}.",
+                notification_type="APPLICATION_RECEIVED",
+                application_id=application.id,
+            )
         db.commit()
         db.refresh(application)
     except IntegrityError as exc:
@@ -186,6 +217,30 @@ def withdraw_application(db: Session, user_id: int, application_id: int) -> dict
             remarks="Application withdrawn by candidate.",
         )
     )
+    job = db.get(Job, application.job_id)
+    if job is None:
+        raise ResourceNotFoundException("Job was not found.")
+    recruiter_user_ids = db.scalars(
+        select(RecruiterProfile.user_id)
+        .join(
+            CompanyMember,
+            CompanyMember.recruiter_id == RecruiterProfile.id,
+        )
+        .where(
+            CompanyMember.company_id == job.company_id,
+            CompanyMember.membership_status == "ACTIVE",
+        )
+        .distinct()
+    )
+    for recruiter_user_id in recruiter_user_ids:
+        create_notification(
+            db,
+            user_id=recruiter_user_id,
+            title="Application withdrawn",
+            message=f"A candidate withdrew from {job.title}.",
+            notification_type="APPLICATION_WITHDRAWN",
+            application_id=application.id,
+        )
 
     try:
         db.commit()

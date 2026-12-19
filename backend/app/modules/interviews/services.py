@@ -22,6 +22,7 @@ from app.modules.interviews.models import (
     RecruitmentFeedback,
 )
 from app.modules.jobs.models import Job
+from app.modules.notifications.services import create_notification
 
 VALID_INTERVIEW_TYPES = {"PHONE", "VIDEO", "IN_PERSON", "ASSESSMENT"}
 VALID_INTERVIEW_STATUSES = {
@@ -83,7 +84,7 @@ def schedule_interview(
     application = db.get(Application, application_id)
     if application is None:
         raise ResourceNotFoundException("Application was not found.")
-    _require_application_access(db, recruiter.id, application)
+    job = _require_application_access(db, recruiter.id, application)
     if application.status in {"WITHDRAWN", "REJECTED", "HIRED"}:
         raise BusinessValidationException(
             "An interview cannot be scheduled for this application."
@@ -118,6 +119,17 @@ def schedule_interview(
                 changed_by=user_id,
                 remarks="Interview scheduled.",
             )
+        )
+        candidate = db.get(CandidateProfile, application.candidate_id)
+        if candidate is None:
+            raise ResourceNotFoundException("Candidate profile was not found.")
+        create_notification(
+            db,
+            user_id=candidate.user_id,
+            title="Interview scheduled",
+            message=f"An interview for {job.title} has been scheduled.",
+            notification_type="INTERVIEW_SCHEDULED",
+            interview_id=interview.id,
         )
         db.commit()
         db.refresh(interview)
@@ -178,6 +190,7 @@ def update_interview_status(
     status = data["status"]
     if status not in VALID_INTERVIEW_STATUSES:
         raise BusinessValidationException("Interview status is not supported.")
+    old_interview_status = interview.status
     interview.status = status
     interview.feedback = data.get("feedback")
 
@@ -192,6 +205,22 @@ def update_interview_status(
                 changed_by=user_id,
                 remarks="Interview completed.",
             )
+        )
+
+    if status != old_interview_status:
+        candidate = db.get(CandidateProfile, application.candidate_id)
+        job = db.get(Job, application.job_id)
+        if candidate is None:
+            raise ResourceNotFoundException("Candidate profile was not found.")
+        if job is None:
+            raise ResourceNotFoundException("Job was not found.")
+        create_notification(
+            db,
+            user_id=candidate.user_id,
+            title="Interview status updated",
+            message=f"Your interview for {job.title} is now {status.lower().replace('_', ' ')}.",
+            notification_type="INTERVIEW_STATUS_UPDATED",
+            interview_id=interview.id,
         )
 
     try:

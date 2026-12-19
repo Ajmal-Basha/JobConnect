@@ -117,6 +117,14 @@ def test_interview_scheduling_status_and_candidate_feedback(
     assert schedule_response.status_code == 200
     interview = schedule_response.json()["data"]
     assert interview["status"] == "SCHEDULED"
+    scheduled_notifications = client.get(
+        "/api/v1/notifications/me",
+        headers=auth_headers(candidate_token),
+    )
+    assert scheduled_notifications.status_code == 200
+    assert scheduled_notifications.json()["data"][0]["notification_type"] == (
+        "INTERVIEW_SCHEDULED"
+    )
 
     recruiter_list = client.get(
         "/api/v1/interviews/recruiter/me",
@@ -142,6 +150,14 @@ def test_interview_scheduling_status_and_candidate_feedback(
     )
     assert complete_response.status_code == 200
     assert complete_response.json()["data"]["status"] == "COMPLETED"
+    updated_notifications = client.get(
+        "/api/v1/notifications/me",
+        headers=auth_headers(candidate_token),
+    )
+    assert [
+        item["notification_type"]
+        for item in updated_notifications.json()["data"]
+    ] == ["INTERVIEW_STATUS_UPDATED", "INTERVIEW_SCHEDULED"]
 
     experience_response = client.post(
         f"/api/v1/interviews/{interview['id']}/experience",

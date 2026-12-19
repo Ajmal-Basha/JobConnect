@@ -4,7 +4,7 @@
 
 JobConnect connects candidates, recruiters, and companies through a centralized recruitment platform. The project is being developed incrementally as a modular monolith, with a React frontend and a versioned FastAPI backend maintained in one repository.
 
-> **Current development stage:** Project foundation, PostgreSQL integration, authentication, candidate profile/resume management, recruiter/company management, job posting/discovery, candidate applications/saved jobs, and interview scheduling/feedback are implemented. Notification and administration workflows are planned.
+> **Current development stage:** Project foundation, PostgreSQL integration, authentication, candidate profile/resume management, recruiter/company management, job posting/discovery, candidate applications/saved jobs, interview scheduling/feedback, and in-app notifications are implemented. Administration workflows are planned.
 
 ## Table of Contents
 
@@ -133,6 +133,13 @@ The application emphasizes:
 - Candidate interview experience submission with moderation
 - Candidate recruitment-process feedback submission
 - Interview completion updates application status history
+
+### Notifications
+
+- In-app notifications for submitted applications, recruiter application receipts, and application withdrawals
+- Candidate notifications for interview scheduling and status changes
+- Per-user notification listing, unread counts, and read/unread actions
+- Candidate and recruiter notification panels
 
 ### Backend Foundation
 
@@ -375,6 +382,17 @@ Recruiter endpoints require recruiter-role authorization. Candidate endpoints re
 | POST | `/api/v1/interviews/{id}/experience` | Submit candidate interview experience |
 | POST | `/api/v1/interviews/applications/{application_id}/feedback` | Submit recruitment-process feedback |
 
+### Notification endpoints
+
+All notification endpoints require an authenticated user and only return or modify that user's notifications.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/notifications/me` | List notifications; optional `unread_only` and `limit` query parameters |
+| GET | `/api/v1/notifications/me/unread-count` | Retrieve unread notification count |
+| PATCH | `/api/v1/notifications/me/{notification_id}/read` | Mark one notification as read |
+| POST | `/api/v1/notifications/me/read-all` | Mark all notifications as read |
+
 ### Health endpoints
 
 | Method | Endpoint | Purpose |
@@ -519,7 +537,7 @@ uv run python -m pytest -q
 Current verified result:
 
 ```text
-126 passed
+127 passed
 ```
 
 ### Backend lint
@@ -565,7 +583,7 @@ npm run build
 | Candidate and recruiter job frontend views | Completed |
 | Candidate applications and saved jobs | Completed |
 | Interviews and feedback | Completed |
-| Notifications | Planned |
+| Notifications | Completed |
 | Administration | Planned |
 | Docker Compose | Planned |
 | CI/CD | Planned |
@@ -573,19 +591,13 @@ npm run build
 
 ## Roadmap
 
-Job posting, discovery, candidate applications, saved jobs, and interview scheduling/feedback are complete. The next development phase is notifications:
-
-1. Candidate and recruiter notifications
-2. Interview and application event notifications
-3. Notification read/unread tracking
-4. Notification frontend views
+Job posting, discovery, candidate applications, saved jobs, interview scheduling/feedback, and notifications are complete. The next development phase is administrative operations.
 
 Following phases:
 
-1. Notifications
-2. Administrative operations
-3. Docker Compose and CI/CD
-4. Production deployment and monitoring
+1. Administrative operations
+2. Docker Compose and CI/CD
+3. Production deployment and monitoring
 
 ## Security Notes
 

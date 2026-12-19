@@ -18,8 +18,9 @@ from app.modules.applications.router import applications_router
 from app.modules.auth.router import auth_router
 from app.modules.candidates.router import candidates_router
 from app.modules.companies.router import companies_router
-from app.modules.jobs.router import jobs_router
 from app.modules.interviews.router import interviews_router
+from app.modules.jobs.router import jobs_router
+from app.modules.notifications.router import notifications_router
 
 # =========================================================
 # 1. CREATE CENTRAL API ROUTER
@@ -64,6 +65,7 @@ api_router.include_router(candidates_router)
 api_router.include_router(companies_router)
 api_router.include_router(jobs_router)
 api_router.include_router(interviews_router)
+api_router.include_router(notifications_router)
 api_router.include_router(applications_router)
 
 # Other module routers will be integrated as they are implemented.

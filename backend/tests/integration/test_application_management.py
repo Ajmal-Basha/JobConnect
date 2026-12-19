@@ -1,7 +1,12 @@
 from app.modules.auth.models import User
 from app.modules.auth.utils.jwt import create_access_token
 from app.modules.candidates.models import CandidateProfile, Resume
-from app.modules.companies.models import Company, JobCategory
+from app.modules.companies.models import (
+    Company,
+    CompanyMember,
+    JobCategory,
+    RecruiterProfile,
+)
 from app.modules.jobs.models import Job
 
 
@@ -66,12 +71,37 @@ def test_candidate_apply_duplicate_detail_withdraw_and_saved_job(
     db_session,
     seeded_roles,
 ):
-    profile, resume, candidate_token = create_candidate(
+    _profile, resume, candidate_token = create_candidate(
         db_session,
         seeded_roles,
         "application-candidate@example.com",
     )
-    job = create_published_job(db_session, profile.user_id)
+    recruiter_user = User(
+        role_id=seeded_roles["RECRUITER"].id,
+        full_name="Application Recruiter",
+        email="application-recruiter@example.com",
+        password_hash="test-password-hash",
+        is_email_verified=True,
+        is_active=True,
+    )
+    db_session.add(recruiter_user)
+    db_session.flush()
+    recruiter_profile = RecruiterProfile(user_id=recruiter_user.id)
+    db_session.add(recruiter_profile)
+    db_session.flush()
+    recruiter_token = create_access_token(
+        user_id=recruiter_user.id,
+        role="RECRUITER",
+    )
+    job = create_published_job(db_session, recruiter_user.id)
+    db_session.add(
+        CompanyMember(
+            company_id=job.company_id,
+            recruiter_id=recruiter_profile.id,
+            company_role="OWNER",
+            membership_status="ACTIVE",
+        )
+    )
 
     apply_response = client.post(
         "/api/v1/applications",
@@ -86,6 +116,24 @@ def test_candidate_apply_duplicate_detail_withdraw_and_saved_job(
     application = apply_response.json()["data"]
     assert application["status"] == "SUBMITTED"
     assert application["job_title"] == "Python Developer"
+
+    notifications_response = client.get(
+        "/api/v1/notifications/me",
+        headers=auth_headers(candidate_token),
+    )
+    assert notifications_response.status_code == 200
+    assert notifications_response.json()["data"][0]["notification_type"] == (
+        "APPLICATION_SUBMITTED"
+    )
+    recruiter_notifications = client.get(
+        "/api/v1/notifications/me",
+        headers=auth_headers(recruiter_token),
+    )
+    assert recruiter_notifications.status_code == 200
+    assert (
+        recruiter_notifications.json()["data"][0]["notification_type"]
+        == "APPLICATION_RECEIVED"
+    )
 
     duplicate_response = client.post(
         "/api/v1/applications",
