@@ -314,3 +314,43 @@ export function saveJob(jobId, tokens) {
 export function unsaveJob(jobId, tokens) {
   return apiRequest(`/saved-jobs/${jobId}`, { method: 'DELETE' }, tokens)
 }
+
+export function getCandidateInterviews(tokens) {
+  return apiRequest('/interviews/candidate/me', {}, tokens)
+}
+
+export function submitInterviewExperience(interviewId, experience, tokens) {
+  return apiRequest(
+    `/interviews/${interviewId}/experience`,
+    { method: 'POST', body: experience },
+    tokens,
+  )
+}
+
+export function submitRecruitmentFeedback(applicationId, feedback, tokens) {
+  return apiRequest(
+    `/interviews/applications/${applicationId}/feedback`,
+    { method: 'POST', body: feedback },
+    tokens,
+  )
+}
+
+export function getRecruiterInterviews(tokens) {
+  return apiRequest('/interviews/recruiter/me', {}, tokens)
+}
+
+export function updateInterviewStatus(interviewId, status, feedback, tokens) {
+  return apiRequest(
+    `/interviews/${interviewId}/status`,
+    { method: 'PATCH', body: { status, feedback: feedback || null } },
+    tokens,
+  )
+}
+
+export function scheduleInterview(applicationId, interview, tokens) {
+  return apiRequest(
+    `/interviews/applications/${applicationId}`,
+    { method: 'POST', body: interview },
+    tokens,
+  )
+}

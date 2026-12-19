@@ -4,7 +4,7 @@
 
 JobConnect connects candidates, recruiters, and companies through a centralized recruitment platform. The project is being developed incrementally as a modular monolith, with a React frontend and a versioned FastAPI backend maintained in one repository.
 
-> **Current development stage:** Project foundation, PostgreSQL integration, authentication, candidate profile/resume management, recruiter/company management, job posting/discovery, and candidate applications/saved jobs are implemented. Interview, notification, and administration workflows are planned.
+> **Current development stage:** Project foundation, PostgreSQL integration, authentication, candidate profile/resume management, recruiter/company management, job posting/discovery, candidate applications/saved jobs, and interview scheduling/feedback are implemented. Notification and administration workflows are planned.
 
 ## Table of Contents
 
@@ -124,6 +124,15 @@ The application emphasizes:
 - Save and unsave published jobs
 - Prevent duplicate saved-job entries
 - Candidate frontend controls for applying, saving, withdrawing, applications, and saved jobs
+
+### Interview Scheduling and Feedback
+
+- Recruiters schedule interviews for applications linked to their company
+- Recruiters list interviews and update interview status
+- Candidates list their scheduled and completed interviews
+- Candidate interview experience submission with moderation
+- Candidate recruitment-process feedback submission
+- Interview completion updates application status history
 
 ### Backend Foundation
 
@@ -353,6 +362,19 @@ All application and saved-job endpoints require a valid candidate access token.
 | GET | `/api/v1/saved-jobs` | List saved jobs |
 | DELETE | `/api/v1/saved-jobs/{job_id}` | Remove a saved job |
 
+### Interview endpoints
+
+Recruiter endpoints require recruiter-role authorization. Candidate endpoints require candidate-role authorization.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/interviews/applications/{application_id}` | Schedule an application interview |
+| GET | `/api/v1/interviews/recruiter/me` | List recruiter company interviews |
+| PATCH | `/api/v1/interviews/{id}/status` | Update interview status and feedback |
+| GET | `/api/v1/interviews/candidate/me` | List candidate interviews |
+| POST | `/api/v1/interviews/{id}/experience` | Submit candidate interview experience |
+| POST | `/api/v1/interviews/applications/{application_id}/feedback` | Submit recruitment-process feedback |
+
 ### Health endpoints
 
 | Method | Endpoint | Purpose |
@@ -497,7 +519,7 @@ uv run python -m pytest -q
 Current verified result:
 
 ```text
-125 passed
+126 passed
 ```
 
 ### Backend lint
@@ -542,7 +564,7 @@ npm run build
 | Public job search and detail APIs | Completed |
 | Candidate and recruiter job frontend views | Completed |
 | Candidate applications and saved jobs | Completed |
-| Interviews and feedback | Planned |
+| Interviews and feedback | Completed |
 | Notifications | Planned |
 | Administration | Planned |
 | Docker Compose | Planned |
@@ -551,20 +573,19 @@ npm run build
 
 ## Roadmap
 
-Job posting, discovery, candidate applications, and saved jobs are complete. The next development phase is interview scheduling and feedback:
+Job posting, discovery, candidate applications, saved jobs, and interview scheduling/feedback are complete. The next development phase is notifications:
 
-1. Interview scheduling
-2. Interview status tracking
-3. Candidate and recruiter feedback
-4. Recruitment feedback visibility
+1. Candidate and recruiter notifications
+2. Interview and application event notifications
+3. Notification read/unread tracking
+4. Notification frontend views
 
 Following phases:
 
-1. Interview scheduling and feedback
-2. Notifications
-3. Administrative operations
-4. Docker Compose and CI/CD
-5. Production deployment and monitoring
+1. Notifications
+2. Administrative operations
+3. Docker Compose and CI/CD
+4. Production deployment and monitoring
 
 ## Security Notes
 

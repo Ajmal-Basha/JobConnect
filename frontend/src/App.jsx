@@ -28,6 +28,11 @@ import {
   saveJob,
   unsaveJob,
   withdrawApplication,
+  getCandidateInterviews,
+  submitInterviewExperience,
+  submitRecruitmentFeedback,
+  getRecruiterInterviews,
+  updateInterviewStatus,
 } from './api'
 import './App.css'
 
@@ -420,6 +425,7 @@ function CandidateDashboard({ tokens, onLogout }) {
   const [jobs, setJobs] = useState([])
   const [applications, setApplications] = useState([])
   const [savedJobs, setSavedJobs] = useState([])
+  const [interviews, setInterviews] = useState([])
   const [jobKeyword, setJobKeyword] = useState('')
   const [jobLocation, setJobLocation] = useState('')
   const [loading, setLoading] = useState(true)
@@ -435,6 +441,7 @@ function CandidateDashboard({ tokens, onLogout }) {
       searchJobs(),
       getMyApplications(tokens),
       getSavedJobs(tokens),
+      getCandidateInterviews(tokens),
     ])
       .then(([
         userResult,
@@ -443,6 +450,7 @@ function CandidateDashboard({ tokens, onLogout }) {
         jobsResult,
         applicationsResult,
         savedJobsResult,
+        interviewsResult,
       ]) => {
         if (!active) return
         setUser(userResult)
@@ -451,6 +459,7 @@ function CandidateDashboard({ tokens, onLogout }) {
         setJobs(jobsResult.data)
         setApplications(applicationsResult.data)
         setSavedJobs(savedJobsResult.data)
+        setInterviews(interviewsResult.data)
         setError('')
       })
       .catch((requestError) => {
@@ -482,6 +491,52 @@ function CandidateDashboard({ tokens, onLogout }) {
   async function refreshSavedJobs() {
     const result = await getSavedJobs(tokens)
     setSavedJobs(result.data)
+  }
+
+  async function refreshInterviews() {
+    const result = await getCandidateInterviews(tokens)
+    setInterviews(result.data)
+  }
+
+  async function submitExperience(interviewId) {
+    const summary = window.prompt('Describe your interview experience:')
+    if (!summary) return
+    setError('')
+    try {
+      await submitInterviewExperience(
+        interviewId,
+        {
+          overall_rating: 4,
+          interview_difficulty: 'MEDIUM',
+          experience_summary: summary,
+        },
+        tokens,
+      )
+      await refreshInterviews()
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function submitRecruitmentReview(applicationId) {
+    const comments = window.prompt('Share feedback about the recruitment process:')
+    if (!comments) return
+    setError('')
+    try {
+      await submitRecruitmentFeedback(
+        applicationId,
+        {
+          overall_rating: 4,
+          communication_rating: 4,
+          process_clarity_rating: 4,
+          timeliness_rating: 4,
+          comments,
+        },
+        tokens,
+      )
+    } catch (requestError) {
+      setError(requestError.message)
+    }
   }
 
   async function apply(jobId) {
@@ -734,6 +789,79 @@ function CandidateDashboard({ tokens, onLogout }) {
           </div>
         )}
       </section>
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="eyebrow">Interviews</p>
+            <h2>Scheduled and completed interviews</h2>
+          </div>
+        </div>
+        {interviews.length === 0 ? (
+          <p className="empty-state">You have no scheduled interviews.</p>
+        ) : (
+          <div className="resume-list">
+            {interviews.map((interview) => (
+              <article className="resume-row" key={interview.id}>
+                <div>
+                  <strong>
+                    {interview.interview_round || 'Interview'} ·{' '}
+                    {interview.interview_type.replaceAll('_', ' ').toLowerCase()}
+                  </strong>
+                  <span>
+                    {new Date(interview.scheduled_at).toLocaleString()}
+                    {' · '}
+                    {interview.status}
+                  </span>
+                </div>
+                {interview.status === 'COMPLETED' && (
+                  <div className="resume-actions">
+                    <button
+                      type="button"
+                      onClick={() => submitExperience(interview.id)}
+                    >
+                      Share experience
+                    </button>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {applications.length > 0 && (
+        <section className="panel">
+          <div className="panel-heading">
+            <div>
+              <p className="eyebrow">Recruitment feedback</p>
+              <h2>Share your application experience</h2>
+            </div>
+          </div>
+          <div className="resume-list">
+            {applications
+              .filter((application) =>
+                ['REJECTED', 'HIRED', 'SHORTLISTED'].includes(application.status),
+              )
+              .map((application) => (
+                <article className="resume-row" key={application.id}>
+                  <div>
+                    <strong>{application.job_title}</strong>
+                    <span>{application.status}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      submitRecruitmentReview(application.id)
+                    }
+                  >
+                    Submit feedback
+                  </button>
+                </article>
+              ))}
+          </div>
+        </section>
+      )}
     </main>
   )
 }
@@ -756,6 +884,7 @@ function RecruiterDashboard({ tokens, onLogout }) {
   const [department, setDepartment] = useState('')
   const [companyName, setCompanyName] = useState('')
   const [companyWebsite, setCompanyWebsite] = useState('')
+  const [interviews, setInterviews] = useState([])
 
   useEffect(() => {
     let active = true
@@ -766,8 +895,16 @@ function RecruiterDashboard({ tokens, onLogout }) {
       getRecruiterCompanies(tokens),
       getJobCategories(),
       getRecruiterJobs(tokens),
+      getRecruiterInterviews(tokens),
     ])
-      .then(([userResult, profileResult, companiesResult, categoriesResult, jobsResult]) => {
+      .then(([
+        userResult,
+        profileResult,
+        companiesResult,
+        categoriesResult,
+        jobsResult,
+        interviewsResult,
+      ]) => {
         if (!active) return
         setUser(userResult)
         setDesignation(profileResult.data.designation || '')
@@ -775,6 +912,7 @@ function RecruiterDashboard({ tokens, onLogout }) {
         setCompanies(companiesResult.data)
         setCategories(categoriesResult.data)
         setJobs(jobsResult.data)
+        setInterviews(interviewsResult.data)
       })
       .catch((requestError) => {
         if (active) setError(requestError.message)
@@ -857,6 +995,21 @@ function RecruiterDashboard({ tokens, onLogout }) {
       setJobs((current) =>
         current.map((job) => (job.id === jobId ? result.data : job)),
       )
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function refreshInterviews() {
+    const result = await getRecruiterInterviews(tokens)
+    setInterviews(result.data)
+  }
+
+  async function changeInterviewStatus(interviewId, status) {
+    setError('')
+    try {
+      await updateInterviewStatus(interviewId, status, null, tokens)
+      await refreshInterviews()
     } catch (requestError) {
       setError(requestError.message)
     }
@@ -1072,6 +1225,53 @@ function RecruiterDashboard({ tokens, onLogout }) {
                   <div className="resume-actions">
                     <button type="button" onClick={() => submitForApproval(job.id)}>
                       Submit for approval
+                    </button>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="eyebrow">Interview operations</p>
+            <h2>Scheduled interviews</h2>
+          </div>
+        </div>
+        {interviews.length === 0 ? (
+          <p className="empty-state">No interviews scheduled yet.</p>
+        ) : (
+          <div className="resume-list">
+            {interviews.map((interview) => (
+              <article className="resume-row" key={interview.id}>
+                <div>
+                  <strong>Application #{interview.application_id}</strong>
+                  <span>
+                    {new Date(interview.scheduled_at).toLocaleString()}
+                    {' · '}
+                    {interview.status}
+                  </span>
+                </div>
+                {['SCHEDULED', 'RESCHEDULED'].includes(interview.status) && (
+                  <div className="resume-actions">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        changeInterviewStatus(interview.id, 'COMPLETED')
+                      }
+                    >
+                      Mark completed
+                    </button>
+                    <button
+                      className="danger-button"
+                      type="button"
+                      onClick={() =>
+                        changeInterviewStatus(interview.id, 'CANCELLED')
+                      }
+                    >
+                      Cancel
                     </button>
                   </div>
                 )}

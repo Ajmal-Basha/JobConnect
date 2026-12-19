@@ -37,6 +37,14 @@ class Interview(Base):
 
     __table_args__ = (
         CheckConstraint(
+            "interview_type IN ('PHONE', 'VIDEO', 'IN_PERSON', 'ASSESSMENT')",
+            name="ck_interviews_type",
+        ),
+        CheckConstraint(
+            "status IN ('SCHEDULED', 'RESCHEDULED', 'COMPLETED', 'CANCELLED', 'NO_SHOW')",
+            name="ck_interviews_status",
+        ),
+        CheckConstraint(
             "duration_minutes > 0",
             name="ck_interviews_duration_positive",
         ),
