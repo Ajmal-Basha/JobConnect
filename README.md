@@ -4,7 +4,7 @@
 
 JobConnect connects candidates, recruiters, and companies through a centralized recruitment platform. The project is being developed incrementally as a modular monolith, with a React frontend and a versioned FastAPI backend maintained in one repository.
 
-> **Current development stage:** Project foundation, PostgreSQL integration, authentication, candidate profile/resume management, recruiter/company management, and job posting/discovery are implemented. Application, interview, notification, and administration workflows are planned.
+> **Current development stage:** Project foundation, PostgreSQL integration, authentication, candidate profile/resume management, recruiter/company management, job posting/discovery, and candidate applications/saved jobs are implemented. Interview, notification, and administration workflows are planned.
 
 ## Table of Contents
 
@@ -113,6 +113,17 @@ The application emphasizes:
 - Public keyword, location, category, employment-type, and work-mode search
 - Published job-detail retrieval
 - Recruiter job overview and approval-status visibility
+
+### Candidate Applications and Saved Jobs
+
+- Apply to published jobs using a candidate-owned resume
+- Prevent duplicate applications for the same job
+- List candidate applications and their current status
+- Record and retrieve application status history
+- Withdraw submitted or active applications
+- Save and unsave published jobs
+- Prevent duplicate saved-job entries
+- Candidate frontend controls for applying, saving, withdrawing, applications, and saved jobs
 
 ### Backend Foundation
 
@@ -328,6 +339,20 @@ Public endpoints support published-job discovery. Recruiter and administrator en
 | GET | `/api/v1/jobs/admin/pending` | List jobs awaiting approval |
 | POST | `/api/v1/jobs/{id}/review` | Approve or reject a pending job |
 
+### Candidate application endpoints
+
+All application and saved-job endpoints require a valid candidate access token.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/applications` | Apply to a published job |
+| GET | `/api/v1/applications/me` | List candidate applications |
+| GET | `/api/v1/applications/me/{id}` | Retrieve an application and status history |
+| POST | `/api/v1/applications/me/{id}/withdraw` | Withdraw an application |
+| POST | `/api/v1/saved-jobs/{job_id}` | Save a published job |
+| GET | `/api/v1/saved-jobs` | List saved jobs |
+| DELETE | `/api/v1/saved-jobs/{job_id}` | Remove a saved job |
+
 ### Health endpoints
 
 | Method | Endpoint | Purpose |
@@ -472,7 +497,7 @@ uv run python -m pytest -q
 Current verified result:
 
 ```text
-122 passed
+125 passed
 ```
 
 ### Backend lint
@@ -516,7 +541,7 @@ npm run build
 | Job approval and publishing workflows | Completed |
 | Public job search and detail APIs | Completed |
 | Candidate and recruiter job frontend views | Completed |
-| Applications and saved jobs | Planned |
+| Candidate applications and saved jobs | Completed |
 | Interviews and feedback | Planned |
 | Notifications | Planned |
 | Administration | Planned |
@@ -526,22 +551,20 @@ npm run build
 
 ## Roadmap
 
-Job posting and discovery are complete. The next development phase is candidate applications and saved jobs:
+Job posting, discovery, candidate applications, and saved jobs are complete. The next development phase is interview scheduling and feedback:
 
-1. Job application submission
-2. Resume selection for applications
-3. Application status history
-4. Saved-job management
-5. Candidate application and saved-job frontend views
+1. Interview scheduling
+2. Interview status tracking
+3. Candidate and recruiter feedback
+4. Recruitment feedback visibility
 
 Following phases:
 
-1. Candidate applications and saved jobs
-2. Interview scheduling and feedback
-3. Notifications
-4. Administrative operations
-5. Docker Compose and CI/CD
-6. Production deployment and monitoring
+1. Interview scheduling and feedback
+2. Notifications
+3. Administrative operations
+4. Docker Compose and CI/CD
+5. Production deployment and monitoring
 
 ## Security Notes
 

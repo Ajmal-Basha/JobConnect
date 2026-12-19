@@ -22,6 +22,12 @@ import {
   createJob,
   submitJob,
   searchJobs,
+  applyForJob,
+  getMyApplications,
+  getSavedJobs,
+  saveJob,
+  unsaveJob,
+  withdrawApplication,
 } from './api'
 import './App.css'
 
@@ -412,6 +418,8 @@ function CandidateDashboard({ tokens, onLogout }) {
   const [profile, setProfile] = useState(null)
   const [resumes, setResumes] = useState([])
   const [jobs, setJobs] = useState([])
+  const [applications, setApplications] = useState([])
+  const [savedJobs, setSavedJobs] = useState([])
   const [jobKeyword, setJobKeyword] = useState('')
   const [jobLocation, setJobLocation] = useState('')
   const [loading, setLoading] = useState(true)
@@ -425,13 +433,24 @@ function CandidateDashboard({ tokens, onLogout }) {
       getCandidateProfile(tokens),
       getCandidateResumes(tokens),
       searchJobs(),
+      getMyApplications(tokens),
+      getSavedJobs(tokens),
     ])
-      .then(([userResult, profileResult, resumeResult, jobsResult]) => {
+      .then(([
+        userResult,
+        profileResult,
+        resumeResult,
+        jobsResult,
+        applicationsResult,
+        savedJobsResult,
+      ]) => {
         if (!active) return
         setUser(userResult)
         setProfile(profileResult.data)
         setResumes(resumeResult.data)
         setJobs(jobsResult.data)
+        setApplications(applicationsResult.data)
+        setSavedJobs(savedJobsResult.data)
         setError('')
       })
       .catch((requestError) => {
@@ -450,6 +469,55 @@ function CandidateDashboard({ tokens, onLogout }) {
     try {
       const result = await getCandidateResumes(tokens)
       setResumes(result.data)
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function refreshApplications() {
+    const result = await getMyApplications(tokens)
+    setApplications(result.data)
+  }
+
+  async function refreshSavedJobs() {
+    const result = await getSavedJobs(tokens)
+    setSavedJobs(result.data)
+  }
+
+  async function apply(jobId) {
+    const resume = resumes.find((item) => item.is_default) || resumes[0]
+    if (!resume) {
+      setError('Upload a resume before applying for a job.')
+      return
+    }
+    setError('')
+    try {
+      await applyForJob(jobId, resume.id, null, tokens)
+      await refreshApplications()
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function toggleSavedJob(jobId) {
+    setError('')
+    try {
+      if (savedJobs.some((saved) => saved.job_id === jobId)) {
+        await unsaveJob(jobId, tokens)
+      } else {
+        await saveJob(jobId, tokens)
+      }
+      await refreshSavedJobs()
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function withdraw(applicationId) {
+    setError('')
+    try {
+      await withdrawApplication(applicationId, tokens)
+      await refreshApplications()
     } catch (requestError) {
       setError(requestError.message)
     }
@@ -559,6 +627,107 @@ function CandidateDashboard({ tokens, onLogout }) {
                     {' · '}
                     {job.employment_type.replaceAll('_', ' ').toLowerCase()}
                   </span>
+                </div>
+                <div className="resume-actions">
+                  <button
+                    type="button"
+                    onClick={() => toggleSavedJob(job.id)}
+                  >
+                    {savedJobs.some((saved) => saved.job_id === job.id)
+                      ? 'Unsave'
+                      : 'Save'}
+                  </button>
+                  {applications.some(
+                    (application) =>
+                      application.job_id === job.id &&
+                      application.status !== 'WITHDRAWN',
+                  ) ? (
+                    <button type="button" disabled>
+                      Applied
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => apply(job.id)}
+                    >
+                      Apply
+                    </button>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="eyebrow">Your applications</p>
+            <h2>Application status</h2>
+          </div>
+        </div>
+        {applications.length === 0 ? (
+          <p className="empty-state">You have not applied for any jobs yet.</p>
+        ) : (
+          <div className="resume-list">
+            {applications.map((application) => (
+              <article className="resume-row" key={application.id}>
+                <div>
+                  <strong>{application.job_title}</strong>
+                  <span>
+                    {application.status.replaceAll('_', ' ').toLowerCase()}
+                    {' · '}
+                    {application.job_location || 'Location flexible'}
+                  </span>
+                </div>
+                {application.status !== 'WITHDRAWN' &&
+                  application.status !== 'HIRED' &&
+                  application.status !== 'REJECTED' && (
+                    <div className="resume-actions">
+                      <button
+                        className="danger-button"
+                        type="button"
+                        onClick={() => withdraw(application.id)}
+                      >
+                        Withdraw
+                      </button>
+                    </div>
+                  )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="eyebrow">Saved jobs</p>
+            <h2>Opportunities to revisit</h2>
+          </div>
+        </div>
+        {savedJobs.length === 0 ? (
+          <p className="empty-state">You have no saved jobs.</p>
+        ) : (
+          <div className="resume-list">
+            {savedJobs.map((saved) => (
+              <article className="resume-row" key={saved.job_id}>
+                <div>
+                  <strong>{saved.job_title}</strong>
+                  <span>
+                    {saved.job_location || 'Location flexible'}
+                    {' · '}
+                    {saved.employment_type.replaceAll('_', ' ').toLowerCase()}
+                  </span>
+                </div>
+                <div className="resume-actions">
+                  <button
+                    type="button"
+                    onClick={() => toggleSavedJob(saved.job_id)}
+                  >
+                    Unsave
+                  </button>
                 </div>
               </article>
             ))}

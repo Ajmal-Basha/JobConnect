@@ -14,6 +14,7 @@ Responsibilities:
 
 from fastapi import APIRouter
 
+from app.modules.applications.router import applications_router
 from app.modules.auth.router import auth_router
 from app.modules.candidates.router import candidates_router
 from app.modules.companies.router import companies_router
@@ -61,6 +62,7 @@ api_router.include_router(auth_router)
 api_router.include_router(candidates_router)
 api_router.include_router(companies_router)
 api_router.include_router(jobs_router)
+api_router.include_router(applications_router)
 
 # Other module routers will be integrated as they are implemented.
 # Candidates

@@ -275,3 +275,42 @@ export function searchJobs(filters = {}) {
 export function getPublishedJob(jobId) {
   return apiRequest(`/jobs/${jobId}`)
 }
+
+export function applyForJob(jobId, resumeId, coverLetter, tokens) {
+  return apiRequest(
+    '/applications',
+    {
+      method: 'POST',
+      body: {
+        job_id: jobId,
+        resume_id: resumeId,
+        cover_letter: coverLetter || null,
+      },
+    },
+    tokens,
+  )
+}
+
+export function getMyApplications(tokens) {
+  return apiRequest('/applications/me', {}, tokens)
+}
+
+export function withdrawApplication(applicationId, tokens) {
+  return apiRequest(
+    `/applications/me/${applicationId}/withdraw`,
+    { method: 'POST' },
+    tokens,
+  )
+}
+
+export function getSavedJobs(tokens) {
+  return apiRequest('/saved-jobs', {}, tokens)
+}
+
+export function saveJob(jobId, tokens) {
+  return apiRequest(`/saved-jobs/${jobId}`, { method: 'POST' }, tokens)
+}
+
+export function unsaveJob(jobId, tokens) {
+  return apiRequest(`/saved-jobs/${jobId}`, { method: 'DELETE' }, tokens)
+}

@@ -3,6 +3,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     BigInteger,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
@@ -28,6 +29,10 @@ class Application(Base):
     __tablename__ = "applications"
 
     __table_args__ = (
+        CheckConstraint(
+            "status IN ('SUBMITTED', 'SCREENING', 'SHORTLISTED', 'INTERVIEW', 'OFFERED', 'HIRED', 'REJECTED', 'WITHDRAWN')",
+            name="ck_applications_status",
+        ),
         UniqueConstraint(
             "job_id",
             "candidate_id",
@@ -71,6 +76,7 @@ class Application(Base):
     status: Mapped[str] = mapped_column(
         String(40),
         nullable=False,
+        server_default=text("'SUBMITTED'"),
     )
 
     applied_at: Mapped[datetime] = mapped_column(
