@@ -396,3 +396,81 @@ export function markNotificationRead(notificationId, tokens) {
 export function markAllNotificationsRead(tokens) {
   return apiRequest('/notifications/me/read-all', { method: 'POST' }, tokens)
 }
+
+export function getAdminOverview(tokens) {
+  return apiRequest('/admin/overview', {}, tokens)
+}
+
+export function getAdminUsers(tokens) {
+  return apiRequest('/admin/users?limit=100', {}, tokens)
+}
+
+export function setAdminUserActive(userId, isActive, tokens) {
+  return apiRequest(
+    `/admin/users/${userId}/status`,
+    { method: 'PATCH', body: { is_active: isActive } },
+    tokens,
+  )
+}
+
+export function getCompaniesForAdmin(tokens) {
+  return apiRequest('/admin/companies', {}, tokens)
+}
+
+export function moderateCompany(companyId, verificationStatus, reason, tokens) {
+  return apiRequest(
+    `/admin/companies/${companyId}/verification`,
+    {
+      method: 'PATCH',
+      body: { verification_status: verificationStatus, reason: reason || null },
+    },
+    tokens,
+  )
+}
+
+export function getPendingJobs(tokens) {
+  return apiRequest('/jobs/admin/pending', {}, tokens)
+}
+
+export function reviewJob(jobId, approved, tokens) {
+  return apiRequest(
+    `/jobs/${jobId}/review`,
+    { method: 'POST', body: { approved } },
+    tokens,
+  )
+}
+
+export function getReviewsForAdmin(tokens) {
+  return apiRequest('/admin/reviews', {}, tokens)
+}
+
+export function moderateReview(reviewId, moderationStatus, reason, tokens) {
+  return apiRequest(
+    `/admin/reviews/${reviewId}/moderation`,
+    {
+      method: 'PATCH',
+      body: { moderation_status: moderationStatus, reason: reason || null },
+    },
+    tokens,
+  )
+}
+
+export function getInterviewExperiencesForAdmin(tokens) {
+  return apiRequest('/admin/interview-experiences', {}, tokens)
+}
+
+export function moderateInterviewExperience(
+  experienceId,
+  moderationStatus,
+  reason,
+  tokens,
+) {
+  return apiRequest(
+    `/admin/interview-experiences/${experienceId}/moderation`,
+    {
+      method: 'PATCH',
+      body: { moderation_status: moderationStatus, reason: reason || null },
+    },
+    tokens,
+  )
+}

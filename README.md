@@ -4,7 +4,7 @@
 
 JobConnect connects candidates, recruiters, and companies through a centralized recruitment platform. The project is being developed incrementally as a modular monolith, with a React frontend and a versioned FastAPI backend maintained in one repository.
 
-> **Current development stage:** Project foundation, PostgreSQL integration, authentication, candidate profile/resume management, recruiter/company management, job posting/discovery, candidate applications/saved jobs, interview scheduling/feedback, and in-app notifications are implemented. Administration workflows are planned.
+> **Current development stage:** Project foundation, PostgreSQL integration, authentication, candidate profile/resume management, recruiter/company management, job posting/discovery, candidate applications/saved jobs, interview scheduling/feedback, in-app notifications, and administrative operations are implemented.
 
 ## Table of Contents
 
@@ -140,6 +140,15 @@ The application emphasizes:
 - Candidate notifications for interview scheduling and status changes
 - Per-user notification listing, unread counts, and read/unread actions
 - Candidate and recruiter notification panels
+
+### Administrative Operations
+
+- Admin overview metrics and user account activation/deactivation
+- Company verification decisions with review metadata
+- Existing pending-job approval and rejection workflow
+- Moderation of company reviews and interview experiences
+- Audit records for administrative decisions and user status changes
+- Secure interactive command to provision an administrator account
 
 ### Backend Foundation
 
@@ -393,6 +402,30 @@ All notification endpoints require an authenticated user and only return or modi
 | PATCH | `/api/v1/notifications/me/{notification_id}/read` | Mark one notification as read |
 | POST | `/api/v1/notifications/me/read-all` | Mark all notifications as read |
 
+### Administration endpoints
+
+All administration endpoints require an authenticated administrator account.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/admin/overview` | Retrieve platform counts and moderation queues |
+| GET | `/api/v1/admin/users` | List accounts with optional role and active-status filters |
+| PATCH | `/api/v1/admin/users/{user_id}/status` | Activate or deactivate an account |
+| GET | `/api/v1/admin/companies` | List companies by verification status |
+| PATCH | `/api/v1/admin/companies/{company_id}/verification` | Verify or reject a company |
+| GET | `/api/v1/admin/reviews` | List company reviews by moderation status |
+| PATCH | `/api/v1/admin/reviews/{review_id}/moderation` | Approve or reject a review |
+| GET | `/api/v1/admin/interview-experiences` | List interview experiences by moderation status |
+| PATCH | `/api/v1/admin/interview-experiences/{id}/moderation` | Approve or reject interview experience |
+
+Create the initial admin account from the backend directory after migrations and role seeding:
+
+```powershell
+uv run python -m app.db.create_admin
+```
+
+The command prompts for the admin name, email, and password without exposing the password in shell history. Public registration does not permit the ADMIN role.
+
 ### Health endpoints
 
 | Method | Endpoint | Purpose |
@@ -537,7 +570,7 @@ uv run python -m pytest -q
 Current verified result:
 
 ```text
-127 passed
+128 passed
 ```
 
 ### Backend lint
@@ -584,20 +617,19 @@ npm run build
 | Candidate applications and saved jobs | Completed |
 | Interviews and feedback | Completed |
 | Notifications | Completed |
-| Administration | Planned |
+| Administration | Completed |
 | Docker Compose | Planned |
 | CI/CD | Planned |
 | Cloud deployment | Planned |
 
 ## Roadmap
 
-Job posting, discovery, candidate applications, saved jobs, interview scheduling/feedback, and notifications are complete. The next development phase is administrative operations.
+Job posting, discovery, candidate applications, saved jobs, interview scheduling/feedback, notifications, and administrative operations are complete.
 
 Following phases:
 
-1. Administrative operations
-2. Docker Compose and CI/CD
-3. Production deployment and monitoring
+1. Docker Compose and CI/CD
+2. Production deployment and monitoring
 
 ## Security Notes
 

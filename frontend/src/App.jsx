@@ -37,6 +37,17 @@ import {
   getUnreadNotificationCount,
   markNotificationRead,
   markAllNotificationsRead,
+  getAdminOverview,
+  getAdminUsers,
+  setAdminUserActive,
+  getCompaniesForAdmin,
+  moderateCompany,
+  getPendingJobs,
+  reviewJob,
+  getReviewsForAdmin,
+  moderateReview,
+  getInterviewExperiencesForAdmin,
+  moderateInterviewExperience,
 } from './api'
 import './App.css'
 
@@ -1405,6 +1416,401 @@ function RecruiterDashboard({ tokens, onLogout }) {
   )
 }
 
+async function fetchAdminData(tokens) {
+  const [
+    overviewResult,
+    usersResult,
+    companiesResult,
+    jobsResult,
+    reviewsResult,
+    experiencesResult,
+  ] = await Promise.all([
+    getAdminOverview(tokens),
+    getAdminUsers(tokens),
+    getCompaniesForAdmin(tokens),
+    getPendingJobs(tokens),
+    getReviewsForAdmin(tokens),
+    getInterviewExperiencesForAdmin(tokens),
+  ])
+  return {
+    overview: overviewResult.data,
+    users: usersResult.data,
+    companies: companiesResult.data,
+    jobs: jobsResult.data,
+    reviews: reviewsResult.data,
+    experiences: experiencesResult.data,
+  }
+}
+
+function AdminDashboard({ tokens, onLogout }) {
+  const [data, setData] = useState({
+    overview: null,
+    users: [],
+    companies: [],
+    jobs: [],
+    reviews: [],
+    experiences: [],
+  })
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    fetchAdminData(tokens)
+      .then((result) => {
+        if (active) {
+          setData(result)
+          setError('')
+        }
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [tokens])
+
+  async function refresh() {
+    try {
+      const result = await fetchAdminData(tokens)
+      setData(result)
+      setError('')
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function changeUserStatus(user) {
+    setError('')
+    try {
+      await setAdminUserActive(user.id, !user.is_active, tokens)
+      await refresh()
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function decideCompany(companyId, verificationStatus) {
+    const reason =
+      verificationStatus === 'REJECTED'
+        ? window.prompt('Reason for rejecting this company:')
+        : null
+    if (verificationStatus === 'REJECTED' && !reason) return
+    setError('')
+    try {
+      await moderateCompany(companyId, verificationStatus, reason, tokens)
+      await refresh()
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function decideJob(jobId, approved) {
+    setError('')
+    try {
+      await reviewJob(jobId, approved, tokens)
+      await refresh()
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function decideReview(reviewId, moderationStatus) {
+    const reason =
+      moderationStatus === 'REJECTED'
+        ? window.prompt('Reason for rejecting this review:')
+        : null
+    if (moderationStatus === 'REJECTED' && !reason) return
+    setError('')
+    try {
+      await moderateReview(reviewId, moderationStatus, reason, tokens)
+      await refresh()
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function decideExperience(experienceId, moderationStatus) {
+    const reason =
+      moderationStatus === 'REJECTED'
+        ? window.prompt('Reason for rejecting this experience:')
+        : null
+    if (moderationStatus === 'REJECTED' && !reason) return
+    setError('')
+    try {
+      await moderateInterviewExperience(
+        experienceId,
+        moderationStatus,
+        reason,
+        tokens,
+      )
+      await refresh()
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  if (loading) {
+    return <main className="loading-page">Loading administrator workspace...</main>
+  }
+
+  if (!data.overview) {
+    return (
+      <main className="loading-page">
+        <p className="form-error">{error || 'Administrator data is unavailable.'}</p>
+        <button className="primary-button" onClick={onLogout}>
+          Return to sign in
+        </button>
+      </main>
+    )
+  }
+
+  const metrics = [
+    ['Users', data.overview.users_total],
+    ['Candidates', data.overview.candidates_total],
+    ['Recruiters', data.overview.recruiters_total],
+    ['Active accounts', data.overview.active_users],
+    ['Pending companies', data.overview.pending_companies],
+    ['Jobs awaiting approval', data.overview.pending_jobs],
+    ['Applications', data.overview.applications_total],
+    ['Reviews awaiting moderation', data.overview.pending_reviews],
+    [
+      'Interview experiences awaiting moderation',
+      data.overview.pending_interview_experiences,
+    ],
+  ]
+
+  return (
+    <main className="dashboard">
+      <header className="dashboard-header">
+        <div>
+          <p className="eyebrow">Administrator workspace</p>
+          <h1>Platform overview</h1>
+          <p>Review activity and moderate platform content.</p>
+        </div>
+        <button className="secondary-button" onClick={onLogout}>
+          Sign out
+        </button>
+      </header>
+
+      <NotificationPanel tokens={tokens} />
+      {error && <p className="form-error">{error}</p>}
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="eyebrow">Platform activity</p>
+            <h2>Overview</h2>
+          </div>
+        </div>
+        <div className="field-grid">
+          {metrics.map(([label, value]) => (
+            <article className="resume-row" key={label}>
+              <strong>{label}</strong>
+              <span>{value}</span>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="eyebrow">Company verification</p>
+            <h2>Pending companies</h2>
+          </div>
+        </div>
+        {data.companies.length === 0 ? (
+          <p className="empty-state">No companies are waiting for review.</p>
+        ) : (
+          <div className="resume-list">
+            {data.companies.map((company) => (
+              <article className="resume-row" key={company.id}>
+                <div>
+                  <strong>{company.company_name}</strong>
+                  <span>{company.website || company.industry || 'Company profile'}</span>
+                </div>
+                <div className="resume-actions">
+                  <button
+                    type="button"
+                    onClick={() => decideCompany(company.id, 'VERIFIED')}
+                  >
+                    Verify
+                  </button>
+                  <button
+                    className="danger-button"
+                    type="button"
+                    onClick={() => decideCompany(company.id, 'REJECTED')}
+                  >
+                    Reject
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="eyebrow">Job approval</p>
+            <h2>Pending job postings</h2>
+          </div>
+        </div>
+        {data.jobs.length === 0 ? (
+          <p className="empty-state">No job postings are waiting for approval.</p>
+        ) : (
+          <div className="resume-list">
+            {data.jobs.map((job) => (
+              <article className="resume-row" key={job.id}>
+                <div>
+                  <strong>{job.title}</strong>
+                  <span>{job.location || 'Location flexible'}</span>
+                </div>
+                <div className="resume-actions">
+                  <button type="button" onClick={() => decideJob(job.id, true)}>
+                    Approve
+                  </button>
+                  <button
+                    className="danger-button"
+                    type="button"
+                    onClick={() => decideJob(job.id, false)}
+                  >
+                    Reject
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="eyebrow">Company reviews</p>
+            <h2>Pending reviews</h2>
+          </div>
+        </div>
+        {data.reviews.length === 0 ? (
+          <p className="empty-state">No company reviews are waiting for moderation.</p>
+        ) : (
+          <div className="resume-list">
+            {data.reviews.map((review) => (
+              <article className="resume-row" key={review.id}>
+                <div>
+                  <strong>{review.rating}/5 rating</strong>
+                  <span>{review.review || 'No written review.'}</span>
+                </div>
+                <div className="resume-actions">
+                  <button
+                    type="button"
+                    onClick={() => decideReview(review.id, 'APPROVED')}
+                  >
+                    Approve
+                  </button>
+                  <button
+                    className="danger-button"
+                    type="button"
+                    onClick={() => decideReview(review.id, 'REJECTED')}
+                  >
+                    Reject
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="eyebrow">Interview experiences</p>
+            <h2>Pending moderation</h2>
+          </div>
+        </div>
+        {data.experiences.length === 0 ? (
+          <p className="empty-state">
+            No interview experiences are waiting for moderation.
+          </p>
+        ) : (
+          <div className="resume-list">
+            {data.experiences.map((experience) => (
+              <article className="resume-row" key={experience.id}>
+                <div>
+                  <strong>
+                    {experience.overall_rating}/5 · {experience.interview_difficulty}
+                  </strong>
+                  <span>{experience.experience_summary}</span>
+                </div>
+                <div className="resume-actions">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      decideExperience(experience.id, 'APPROVED')
+                    }
+                  >
+                    Approve
+                  </button>
+                  <button
+                    className="danger-button"
+                    type="button"
+                    onClick={() =>
+                      decideExperience(experience.id, 'REJECTED')
+                    }
+                  >
+                    Reject
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="eyebrow">Account management</p>
+            <h2>Platform users</h2>
+          </div>
+        </div>
+        {data.users.length === 0 ? (
+          <p className="empty-state">No accounts found.</p>
+        ) : (
+          <div className="resume-list">
+            {data.users.map((user) => (
+              <article className="resume-row" key={user.id}>
+                <div>
+                  <strong>{user.full_name}</strong>
+                  <span>
+                    {user.email} · {user.role_name}
+                    {' · '}
+                    {user.is_email_verified ? 'Verified' : 'Unverified'}
+                  </span>
+                </div>
+                <button
+                  className={user.is_active ? 'danger-button' : ''}
+                  type="button"
+                  onClick={() => changeUserStatus(user)}
+                >
+                  {user.is_active ? 'Deactivate' : 'Activate'}
+                </button>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
+  )
+}
+
 function AuthenticatedWorkspace({ tokens, onLogout }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -1429,6 +1835,9 @@ function AuthenticatedWorkspace({ tokens, onLogout }) {
 
   if (user?.role_name === 'RECRUITER') {
     return <RecruiterDashboard tokens={tokens} onLogout={onLogout} />
+  }
+  if (user?.role_name === 'ADMIN') {
+    return <AdminDashboard tokens={tokens} onLogout={onLogout} />
   }
   return <CandidateDashboard tokens={tokens} onLogout={onLogout} />
 }

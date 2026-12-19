@@ -10,6 +10,7 @@ from app.core.exceptions import (
     BusinessValidationException,
     ResourceNotFoundException,
 )
+from app.modules.audit_logs.models import AuditLog
 from app.modules.companies.models import (
     Company,
     CompanyMember,
@@ -18,7 +19,7 @@ from app.modules.companies.models import (
     Skill,
 )
 from app.modules.jobs.models import Job, JobSkill
-
+from app.modules.notifications.services import create_notification
 
 VALID_EMPLOYMENT_TYPES = {"FULL_TIME", "PART_TIME", "CONTRACT", "INTERNSHIP", "TEMPORARY"}
 VALID_WORK_MODES = {"ON_SITE", "REMOTE", "HYBRID"}
@@ -305,6 +306,36 @@ def approve_or_reject_job(
         job.approved_at = now
 
     job.updated_at = now
+    db.add(
+        AuditLog(
+            user_id=user_id,
+            action="JOB_APPROVED" if approved else "JOB_REJECTED",
+            entity_type="JOB",
+            entity_id=job.id,
+            details={"approved": approved},
+        )
+    )
+    recruiter_user_ids = db.scalars(
+        select(RecruiterProfile.user_id)
+        .join(CompanyMember, CompanyMember.recruiter_id == RecruiterProfile.id)
+        .where(
+            CompanyMember.company_id == job.company_id,
+            CompanyMember.membership_status == "ACTIVE",
+        )
+        .distinct()
+    )
+    for recruiter_user_id in recruiter_user_ids:
+        create_notification(
+            db,
+            user_id=recruiter_user_id,
+            title="Job posting reviewed",
+            message=(
+                f"Your job posting '{job.title}' was "
+                f"{'approved' if approved else 'rejected'}."
+            ),
+            notification_type="JOB_APPROVED" if approved else "JOB_REJECTED",
+            job_id=job.id,
+        )
     db.commit()
     db.refresh(job)
     return job

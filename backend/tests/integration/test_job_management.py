@@ -130,6 +130,16 @@ def test_job_create_submit_admin_review_search_and_detail(
     assert review_response.status_code == 200
     assert review_response.json()["data"]["status"] == "PUBLISHED"
 
+    recruiter_notifications = client.get(
+        "/api/v1/notifications/me",
+        headers=auth_headers(recruiter_token),
+    )
+    assert recruiter_notifications.status_code == 200
+    assert (
+        recruiter_notifications.json()["data"][0]["notification_type"]
+        == "JOB_APPROVED"
+    )
+
     search_response = client.get(
         "/api/v1/jobs",
         params={
